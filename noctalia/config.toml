@@ -24,7 +24,7 @@ capsule_opacity = 1.0
     [[bar.default.capsule_group]]
     id = "g1"
     members = [ "sysmon_cpu", "temp", "sysmon_gpu", "sysmon_2", "sysmon_3" ]
-    fill = "surface_variant"
+    fill = "surface_container"
     border = ""
     opacity = 1.0
     padding = 6.0

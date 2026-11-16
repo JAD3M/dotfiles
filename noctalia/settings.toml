@@ -1,0 +1,761 @@
+config_version = 20
+
+[audio]
+enable_overdrive = true
+enable_sounds = true
+
+[bar]
+order = [ "default" ]
+
+    [bar.default]
+    background_opacity = 0.88999998010694981
+    capsule_opacity = 0.24999999441206455
+    capsule_thickness = 0.69999998807907104
+    center = [ "clock", "bar_2", "mpvpaper" ]
+    compositor_blur = false
+    end = [ "media", "tray", "bar_3", "notes", "group:g3", "gamermode" ]
+    font_family = "Noto Sans"
+    font_weight = 400
+    margin_edge = 5
+    margin_ends = 34
+    scale = 1.1000000089406967
+    start = [ "pill", "workspaces", "group:g1" ]
+    thickness = 42
+    widget_spacing = 13
+
+        [[bar.default.capsule_group]]
+        accordion = false
+        accordion_direction = "end"
+        border_width = 1.0
+        enabled = true
+        fill = "surface_container"
+        id = "g1"
+        members = [ "sysmon_cpu", "temp", "sysmon_gpu", "sysmon_2", "ram" ]
+        opacity = 0.25
+        padding = 8.0
+
+        [[bar.default.capsule_group]]
+        accordion = false
+        accordion_direction = "end"
+        border_width = 1.0
+        enabled = true
+        fill = "surface_container"
+        id = "g3"
+        members = [ "network", "volume", "battery" ]
+        opacity = 0.25
+        padding = 8.0
+
+[battery]
+warning_threshold = 25
+
+    [battery.device."/org/freedesktop/UPower/devices/battery_ps_controller_battery_8co41of2o0co05of0"]
+    warning_threshold = 25
+
+[bluetooth]
+connect_when_enabled = true
+connection_notifications = true
+
+[brightness]
+enable_ddcutil = true
+
+[calendar]
+enabled = true
+event_time_format = "%I:%M %p"
+
+    [calendar.account.personal_google]
+    name = "Calendario personal"
+    type = "google"
+
+[control_center]
+sidebar = "full"
+sidebar_section = "full"
+width = 900
+
+    [control_center.calendar]
+    show_events_location = true
+
+    [[control_center.shortcuts]]
+    type = "wifi"
+
+    [[control_center.shortcuts]]
+    type = "bluetooth"
+
+    [[control_center.shortcuts]]
+    type = "nightlight"
+
+    [[control_center.shortcuts]]
+    type = "notification"
+
+    [[control_center.shortcuts]]
+    type = "power_profile"
+
+    [[control_center.shortcuts]]
+    type = "noctalia/wallhaven:shortcut"
+
+[desktop_widgets]
+schema_version = 2
+widget_order = [
+    "desktop-widget-000000000000001d",
+    "desktop-widget-000000000000001e",
+    "desktop-widget-000000000000001f",
+    "desktop-widget-0000000000000020",
+    "desktop-widget-0000000000000021",
+    "desktop-widget-0000000000000022"
+]
+
+    [desktop_widgets.grid]
+    cell_size = 24
+    major_interval = 4
+    visible = true
+
+    [desktop_widgets.widget.desktop-widget-000000000000001d]
+    box_height = 144.0
+    box_width = 528.0
+    cx = 288.0
+    cy = 324.0
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "yugaaank/better-clock:clock"
+
+        [desktop_widgets.widget.desktop-widget-000000000000001d.settings]
+        background = false
+
+    [desktop_widgets.widget.desktop-widget-000000000000001e]
+    box_height = 72.0
+    box_width = 648.0
+    cx = 288.0
+    cy = 1044.0
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = -0.0
+    type = "audio_visualizer"
+
+        [desktop_widgets.widget.desktop-widget-000000000000001e.settings]
+        background = false
+        bands = 64
+        centered = false
+        mirrored = false
+        reversed = false
+        show_when_idle = false
+
+    [desktop_widgets.widget.desktop-widget-000000000000001f]
+    box_height = 72.0
+    box_width = 624.0
+    cx = 1656.0
+    cy = 1044.0
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = -0.0
+    type = "audio_visualizer"
+
+        [desktop_widgets.widget.desktop-widget-000000000000001f.settings]
+        background = false
+        bands = 64
+        centered = false
+        mirrored = false
+        reversed = true
+        show_when_idle = false
+
+    [desktop_widgets.widget.desktop-widget-0000000000000020]
+    box_height = 144.0
+    box_width = 576.0
+    cx = 312.0
+    cy = 324.0
+    output = "HDMI-A-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "yugaaank/better-clock:clock"
+
+        [desktop_widgets.widget.desktop-widget-0000000000000020.settings]
+        background = false
+
+    [desktop_widgets.widget.desktop-widget-0000000000000021]
+    box_height = 72.0
+    box_width = 648.0
+    cx = 276.0
+    cy = 1044.0
+    output = "HDMI-A-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = -0.0
+    type = "audio_visualizer"
+
+        [desktop_widgets.widget.desktop-widget-0000000000000021.settings]
+        background = false
+        bands = 64
+        centered = false
+        mirrored = false
+        reversed = false
+        show_when_idle = false
+
+    [desktop_widgets.widget.desktop-widget-0000000000000022]
+    box_height = 72.0
+    box_width = 624.0
+    cx = 1632.0
+    cy = 1044.0
+    output = "HDMI-A-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = -0.0
+    type = "audio_visualizer"
+
+        [desktop_widgets.widget.desktop-widget-0000000000000022.settings]
+        background = false
+        bands = 64
+        centered = false
+        mirrored = false
+        reversed = true
+        show_when_idle = false
+
+[dock]
+active_monitor_only = true
+active_scale = 1.1000000163912773
+background_opacity = 0.0
+compositor_blur = false
+concave_edge_corners = false
+enabled = true
+inactive_opacity = 0.99999997764825821
+item_spacing = 0
+magnification_scale = 1.7500000111758709
+pinned = [
+    "org.kde.dolphin",
+    "firefox",
+    "com.spotify.Client",
+    "com.microsoft.VSCode",
+    "ai.storyteller.artcraft-launcher",
+    "discord",
+    "org.telegram.desktop",
+    "com.rtosta.zapzap",
+    "md.obsidian.Obsidian",
+    "heronite"
+]
+shadow = false
+show_dots = true
+
+[location]
+auto_locate = true
+
+[lockscreen]
+dnd = true
+transition = [ "stripes" ]
+
+[lockscreen_widgets]
+enabled = true
+schema_version = 2
+widget_order = [
+    "lockscreen-login-box@Unknown-1",
+    "lockscreen-login-box@FALLBACK",
+    "lockscreen-login-box@eDP-2",
+    "lockscreen-login-box@HDMI-A-1",
+    "lockscreen-login-box@HDMI-A-5",
+    "lockscreen-login-box@eDP-1",
+    "lockscreen-widget-0000000000000001",
+    "lockscreen-widget-0000000000000003",
+    "lockscreen-widget-0000000000000004"
+]
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@FALLBACK"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 960.0
+    cy = 898.0
+    output = "FALLBACK"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@FALLBACK".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1"]
+    box_height = 70.0
+    box_width = 400.0
+    cx = 960.0
+    cy = 736.25
+    output = "HDMI-A-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1".settings]
+        background_color = "surface_container"
+        background_opacity = 0.29999999999999999
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "compact"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-5"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 960.0
+    cy = 898.0
+    output = "HDMI-A-5"
+    placement_height = 0.0
+    placement_width = 0.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-5".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@Unknown-1"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 960.0
+    cy = 898.0
+    output = "Unknown-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@Unknown-1".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 960.0
+    cy = 817.5
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+        background_color = "surface_container"
+        background_opacity = 0.29999999999999999
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 0.40000000000000002
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-2"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 768.0
+    cy = 718.4000244140625
+    output = "eDP-2"
+    placement_height = 864.0
+    placement_width = 1536.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-2".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000001]
+    box_height = 128.0
+    box_width = 688.0
+    cx = 960.0
+    cy = 540.0
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "clock"
+
+        [lockscreen_widgets.widget.lockscreen-widget-0000000000000001.settings]
+        background = true
+        background_color = "surface_container"
+        background_opacity = 0.29999999999999999
+        background_padding = 5
+        clock_style = "digital"
+        color = "secondary"
+        format = "{:%I:%M}"
+        shadow = true
+
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000003]
+    box_height = 160.0
+    box_width = 736.0
+    cx = 768.0
+    cy = 412.80001831054688
+    output = "eDP-2"
+    placement_height = 864.0
+    placement_width = 1536.0
+    rotation = 0.0
+    type = "clock"
+
+        [lockscreen_widgets.widget.lockscreen-widget-0000000000000003.settings]
+        background_opacity = 0.88
+        center_text = true
+        format = "{:%I:%M %p}"
+
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000004]
+    box_height = 128.0
+    box_width = 688.0
+    cx = 960.0
+    cy = 540.0
+    output = "HDMI-A-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "clock"
+
+        [lockscreen_widgets.widget.lockscreen-widget-0000000000000004.settings]
+        background = true
+        background_color = "surface_container"
+        background_opacity = 0.29999999999999999
+        background_padding = 5
+        clock_style = "digital"
+        color = "secondary"
+        format = "{:%I:%M}"
+        shadow = true
+
+[nightlight]
+temperature_day = 2700
+
+[osd]
+background_opacity = 0.0
+hide_delay_ms = 300
+position = "bottom_center"
+position_vertical = "bottom_center"
+scale = 0.90000000596046448
+
+    [osd.kinds]
+    media = false
+
+[plugin_settings."noctalia/translator"]
+target_lang = "es"
+
+[plugin_settings."noctalia/wallhaven"]
+download_dir = "/home/yhael/Imágenes/Wallpapers"
+
+[plugins]
+enabled = [
+    "noctalia/timer",
+    "noctalia/mpvpaper",
+    "noctalia/notes",
+    "noctalia/screen_recorder",
+    "noctalia/translator",
+    "hy4ri/github-notifications",
+    "lfdominguez/claude-sessions",
+    "jrohland/claudecode",
+    "vn1k/cursor",
+    "raycursive/discord-voice",
+    "michael-retunzew/hyprland-settings",
+    "noctalia/wallhaven",
+    "thaer99ob/default-apps",
+    "nomadcxx/gamer-mode",
+    "yugaaank/better-clock"
+]
+
+[shell]
+avatar_path = "/home/yhael/Imágenes/fotosPerfil/fotoPerfil.jpg"
+date_format = "%d/%m/%Y"
+font_family = "Noto Sans"
+lang = "es"
+telemetry_enabled = true
+time_format = "{:%I:%M %p}"
+
+    [shell.animation]
+    speed = 3.0000000447034836
+
+    [shell.launcher]
+    category_icons_only = true
+    default_view = "categories"
+    show_app_actions = true
+
+    [shell.panel]
+    control_center_placement = "floating"
+    open_near_click_control_center = true
+    open_near_click_launcher = true
+
+    [shell.screen_corners]
+    enabled = true
+
+    [shell.screenshot]
+    copy_to_clipboard = true
+    pipe_to_command = false
+    show_cursor = false
+
+[theme]
+builtin = "Kanagawa"
+community_palette = "Cream"
+mode = "dark"
+source = "wallpaper"
+wallpaper_scheme = "m3-content"
+
+    [theme.templates]
+    builtin_ids = [ "alacritty", "btop", "gtk3", "gtk4", "hyprland", "kcolorscheme", "kitty", "qt" ]
+    community_ids = [ "pywalfox", "discord", "telegram", "vscode", "prismlauncher", "steam" ]
+
+[wallpaper]
+transition = [ "wipe" ]
+
+    [wallpaper.default]
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-28xey9.png"
+
+    [wallpaper.last]
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-28xey9.png"
+
+    [wallpaper.monitors.HDMI-A-1]
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-28xey9.png"
+
+    [wallpaper.monitors.HDMI-A-5]
+    path = "/home/yhael/Imágenes/Wallpapers/dan-otis-OYFHT4X5isg-unsplash.jpg"
+
+    [wallpaper.monitors.eDP-1]
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-28xey9.png"
+
+    [[wallpaper.favorite]]
+    path = "/home/yhael/Imágenes/Wallpapers/daniel-leone-v7daTKlZzaw-1920x1080.jpg"
+
+    [[wallpaper.favorite]]
+    path = "/home/yhael/Imágenes/Wallpapers/jordan-cormack-jR-HBCMuamc-unsplash_4k.png"
+
+    [[wallpaper.favorite]]
+    palette_source = "wallpaper"
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-kx2o66.png"
+    theme_mode = "dark"
+    wallpaper_scheme = "m3-content"
+
+    [[wallpaper.favorite]]
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-qzppz5.png"
+
+    [[wallpaper.favorite]]
+    community_palette = "Cream"
+    palette_source = "community"
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-8g8q32.jpg"
+    theme_mode = "dark"
+
+    [[wallpaper.favorite]]
+    palette_source = "wallpaper"
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-yqwm9l.jpg"
+    theme_mode = "dark"
+    wallpaper_scheme = "m3-content"
+
+    [[wallpaper.favorite]]
+    palette_source = "wallpaper"
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-85rweo.png"
+    theme_mode = "dark"
+    wallpaper_scheme = "m3-content"
+
+    [[wallpaper.favorite]]
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-d8vdol.png"
+
+    [[wallpaper.favorite]]
+    path = "/home/yhael/Imágenes/Wallpapers/kendal-hnysCJrPpkc-1920x1080.jpg"
+
+    [[wallpaper.favorite]]
+    palette_source = "wallpaper"
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-9dk7mk.png"
+    theme_mode = "dark"
+    wallpaper_scheme = "m3-content"
+
+    [[wallpaper.favorite]]
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-jel1jq_1920x1080.png"
+
+    [[wallpaper.favorite]]
+    palette_source = "wallpaper"
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-4l1rjr_upscayl_3x_digital-art-4x.png"
+    theme_mode = "dark"
+    wallpaper_scheme = "m3-content"
+
+    [[wallpaper.favorite]]
+    path = "/home/yhael/Imágenes/Wallpapers/ghost-rider-spirit-of-vengeance-ride-zj-1920x1080.jpg"
+
+    [[wallpaper.favorite]]
+    community_palette = "Catppuccin Mocha Mauve-Lavender"
+    palette_source = "community"
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-kx5z9m.jpg"
+    theme_mode = "dark"
+
+    [[wallpaper.favorite]]
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-y865yx.png"
+
+    [[wallpaper.favorite]]
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-jxyopy.png"
+
+    [[wallpaper.favorite]]
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-3z6ylv.jpg"
+
+    [[wallpaper.favorite]]
+    palette_source = "wallpaper"
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-7356me.jpg"
+    theme_mode = "dark"
+    wallpaper_scheme = "m3-content"
+
+    [[wallpaper.favorite]]
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-jer1ew.png"
+
+    [[wallpaper.favorite]]
+    palette_source = "wallpaper"
+    path = "/home/yhael/Imágenes/Wallpapers/wp10273648-linux-command-wallpapers.png"
+    theme_mode = "dark"
+    wallpaper_scheme = "m3-content"
+
+    [[wallpaper.favorite]]
+    palette_source = "wallpaper"
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-zpy5rj.png"
+    theme_mode = "dark"
+    wallpaper_scheme = "m3-content"
+
+    [[wallpaper.favorite]]
+    palette_source = "wallpaper"
+    path = "/home/yhael/Imágenes/Wallpapers/wallhaven-28xey9.png"
+    theme_mode = "dark"
+    wallpaper_scheme = "m3-content"
+
+[widget.audio_visualizer]
+show_when_idle = true
+
+[widget.bar_2]
+type = "noctalia/timer:bar"
+
+[widget.bar_3]
+hide_when_disconnected = true
+type = "raycursive/discord-voice:bar"
+
+[widget.clock]
+anchor = false
+capsule = true
+capsule_opacity = 0.25
+
+[widget.custom_button]
+glyph = "skull"
+
+[widget.gamermode]
+type = "nomadcxx/gamer-mode:gamermode"
+
+[widget.media]
+album_art_only = true
+art_size = 28
+
+[widget.mpvpaper]
+type = "noctalia/mpvpaper:mpvpaper"
+
+[widget.notes]
+type = "noctalia/notes:notes"
+
+[widget.pill]
+type = "jrohland/claudecode:pill"
+
+[widget.ram]
+visualization = "none"
+
+[widget.sysmon]
+scale = 0.75
+visualization = "none"
+
+[widget.sysmon_2]
+visualization = "none"
+
+[widget.sysmon_cpu]
+visualization = "none"
+
+[widget.sysmon_gpu]
+visualization = "none"
+
+[widget.taskbar]
+capsule_fill = "surface_container"
+capsule_opacity = 0.25
+font_scale = 0.69000000000000006
+group_by_workspace = true
+hide_empty_workspaces = true
+icon_scale = 1.9500000000000002
+minimal = true
+scale = 1.5
+workspace_group_capsule = false
+
+[widget.temp]
+visualization = "none"
+
+[widget.weather]
+capsule = true
+capsule_opacity = 0.25
+max_length = 235
+show_condition = false
+
+[widget.workspaces]
+active_pill_size = 1.05
+hide_when_empty = true
+show_labels = true

@@ -14,7 +14,8 @@ Configuración personal de mi sistema.
 | Carpeta | Destino | Contenido |
 |---|---|---|
 | `hypr/` | `~/.config/hypr/` | Toda la configuración de Hyprland |
-| `noctalia/` | `~/.config/noctalia/` | Barra, paneles, colores y reloj |
+| `noctalia/config.toml` | `~/.config/noctalia/` | Base de Noctalia (barra, widgets) |
+| `noctalia/settings.toml` | `~/.local/state/noctalia/` | **Lo que cambias desde la interfaz**: dock, plugins, tema, wallpapers y widgets. Tiene prioridad sobre `config.toml` |
 | `qt6ct/` | `~/.config/qt6ct/` | Tema de aplicaciones Qt |
 | `uwsm/` | `~/.config/uwsm/` | Variables de entorno de la sesión |
 | `wireplumber/` | `~/.config/wireplumber/` | Audio y Bluetooth |
@@ -73,7 +74,10 @@ awk '{print $1}' paquetes-aur.txt | paru -S --needed -
 
 ```bash
 cp -r hypr ~/.config/
-cp -r noctalia ~/.config/
+mkdir -p ~/.config/noctalia ~/.local/state/noctalia
+cp noctalia/config.toml ~/.config/noctalia/
+cp noctalia/settings.toml ~/.local/state/noctalia/
+# Los plugins de Noctalia no van en el repo: instalarlos desde Super + Z
 cp -r qt6ct ~/.config/
 cp -r uwsm ~/.config/
 cp -r wireplumber ~/.config/
@@ -232,6 +236,7 @@ Actualizar este repo:
 cd ~/dotfiles
 cp -r ~/.config/hypr/* hypr/
 cp ~/.config/noctalia/config.toml noctalia/
+cp ~/.local/state/noctalia/settings.toml noctalia/
 pacman -Qe > paquetes-explicitos.txt
 pacman -Qm > paquetes-aur.txt
 git add . && git commit -m "Actualización $(date +%Y-%m-%d)" && git push
