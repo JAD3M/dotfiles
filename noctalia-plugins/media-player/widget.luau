@@ -286,6 +286,8 @@ function update()
 		barWidget.render(build(model, now))
 		return
 	end
+	-- The panel cannot read widget settings; publish the ring mode for it (S28).
+	noctalia.state.set("visualizer", cfgString("visualizer", "off"))
 	refresh()
 end
 

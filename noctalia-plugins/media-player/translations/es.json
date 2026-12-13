@@ -30,5 +30,10 @@
   "settings.hide_when_no_media.label": "Ocultar cuando no haya medios",
   "settings.hide_when_no_media.description": "Ocultar el widget cuando no haya ningún reproductor MPRIS activo.",
   "settings.hide_when_idle.label": "Ocultar cuando está inactivo",
-  "settings.hide_when_idle.description": "Ocultar el widget mientras el reproductor MPRIS activo está en pausa o detenido."
+  "settings.hide_when_idle.description": "Ocultar el widget mientras el reproductor MPRIS activo está en pausa o detenido.",
+  "settings.visualizer.label": "Anillo visualizador",
+  "settings.visualizer.description": "Anillo de barras alrededor de la carátula del panel mientras suena. Decorativo no reacciona al audio; Audio necesita cava (sin cava usa Decorativo).",
+  "settings.visualizer.options.off": "Apagado",
+  "settings.visualizer.options.decorative": "Decorativo",
+  "settings.visualizer.options.audio": "Audio"
 }

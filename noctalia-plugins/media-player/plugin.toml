@@ -9,7 +9,6 @@ tags = ["media", "bar"]
 icon = "music"
 description = "Control the active MPRIS player from a bar widget and a panel."
 
-
 [[panel]]
 id = "panel"
 entry = "panel.luau"
@@ -21,7 +20,6 @@ placement = "attached"
 position = "auto"
 open_near_click = true
 dismiss_on_outside_click = true
-
 
 [[widget]]
 id = "widget"
@@ -142,3 +140,17 @@ entry = "widget.luau"
   label_key = "settings.hide_when_idle.label"
   description_key = "settings.hide_when_idle.description"
   default = false
+
+  # Optional ring around the panel cover (S28); off until its CPU cost is measured.
+  # Lives here so it shows in the widget dialog; the widget publishes it to the panel.
+  [[widget.setting]]
+  key = "visualizer"
+  type = "select"
+  label_key = "settings.visualizer.label"
+  description_key = "settings.visualizer.description"
+  default = "off"
+  options = [
+    { value = "off", label_key = "settings.visualizer.options.off" },
+    { value = "decorative", label_key = "settings.visualizer.options.decorative" },
+    { value = "audio", label_key = "settings.visualizer.options.audio" },
+  ]
