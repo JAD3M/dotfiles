@@ -122,7 +122,7 @@ end
 -- The shell passes the hover state as the string "true" / "false" (verified in the log).
 local function onHover(state)
 	hovered = state == "true" or state == true
-	refresh()
+	refresh(true) -- event callback: reuse the orientation read in update()
 end
 
 -- Builds the widget tree from the model computed by refresh(). Only the marquee
@@ -290,7 +290,7 @@ function update()
 end
 
 function onConfigChanged()
-	refresh()
+	refresh(true) -- event callback: reuse the orientation read in update()
 end
 
 function onClick()
