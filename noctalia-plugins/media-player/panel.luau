@@ -1,0 +1,324 @@
+-- Media player panel: track info, progress, transport, shuffle/repeat and volume
+-- of the shell's active MPRIS player. Polls once per second while open.
+
+local format = require("./lib/format.luau")
+local control = require("./lib/control.luau")
+local art = require("./lib/art.luau")
+
+local ART_SIZE = 140
+local POLL_MS = 1000
+
+local isOpen = false
+local player = nil -- latest noctalia.mediaPlayer() snapshot, nil without player
+local trackKey = "" -- identity of the track whose volume/shuffle/loop were read
+local volume: number? = nil -- 0-100, nil until read
+local shuffle: boolean? = nil -- nil = unsupported or not read yet
+local loop: string? = nil -- "None" | "Playlist" | "Track", nil = unsupported
+local seekValue: number? = nil -- slider position (ms) while dragging or just seeked
+local seekHoldTicks = 0 -- updates to keep showing seekValue after a seek
+local dragging = false
+
+local render
+
+local function keyOf(p): string
+	return (p.busName or "") .. "|" .. (p.trackId or "") .. "|" .. (p.title or "")
+end
+
+-- Same player and track as when the read was started? Drops stale async answers.
+local function isCurrent(key: string): boolean
+	return isOpen and player ~= nil and keyOf(player) == key
+end
+
+local function readVolume()
+	if player == nil then return end
+	local key = keyOf(player)
+	control.readVolume(player, function(v)
+		if isCurrent(key) then
+			volume = v
+			render()
+		end
+	end)
+end
+
+local function readShuffle()
+	if player == nil then return end
+	local key = keyOf(player)
+	control.readShuffle(player, function(v)
+		if isCurrent(key) then
+			shuffle = v
+			render()
+		end
+	end)
+end
+
+local function readLoop()
+	if player == nil then return end
+	local key = keyOf(player)
+	control.readLoop(player, function(v)
+		if isCurrent(key) then
+			loop = v
+			render()
+		end
+	end)
+end
+
+local function readAll()
+	volume, shuffle, loop = nil, nil, nil
+	readVolume()
+	readShuffle()
+	readLoop()
+end
+
+-- Takes a fresh snapshot; re-reads volume/shuffle/loop only when the track changes.
+local function sync()
+	player = noctalia.mediaPlayer()
+	if player == nil then
+		trackKey = ""
+		volume, shuffle, loop = nil, nil, nil
+		seekValue, dragging = nil, false
+		return
+	end
+	local key = keyOf(player)
+	if key ~= trackKey then
+		trackKey = key
+		seekValue, dragging = nil, false
+		readAll()
+	end
+end
+
+local function iconButton(props)
+	props.variant = props.variant or "ghost"
+	props.width = props.width or 36
+	props.height = props.height or 36
+	return ui.button(props)
+end
+
+local function artNode(path: string?)
+	if path ~= nil then
+		return ui.image({
+			key = "art",
+			path = path,
+			width = ART_SIZE,
+			height = ART_SIZE,
+			radius = ART_SIZE / 2,
+			fit = "cover",
+			border = "primary",
+			borderWidth = 2,
+		})
+	end
+	return ui.box({
+		key = "art-empty",
+		width = ART_SIZE,
+		height = ART_SIZE,
+		radius = ART_SIZE / 2,
+		fill = "surface_container",
+	})
+end
+
+local function onPrevious() control.previous() end
+local function onNext() control.next() end
+local function onToggle() control.toggle() end
+
+local function onShuffle()
+	if player == nil then return end
+	control.toggleShuffle(player, function()
+		readShuffle()
+	end)
+end
+
+local function onLoop()
+	if player == nil or loop == nil then return end
+	local mode = control.nextLoop(loop)
+	loop = mode
+	render()
+	control.setLoop(player, mode, function()
+		readLoop()
+	end)
+end
+
+local function onSeekChange(value)
+	dragging = true
+	seekValue = tonumber(value)
+	render()
+end
+
+local function onSeekEnd()
+	dragging = false
+	if player ~= nil and seekValue ~= nil then
+		control.seek(player, seekValue)
+		seekHoldTicks = 2 -- keep the target visible until the player reports it
+	end
+	render()
+end
+
+local function onVolumeChange(value)
+	local v = tonumber(value)
+	if v == nil then return end
+	volume = math.clamp(math.floor(v + 0.5), 0, 100)
+	control.setVolume(volume)
+	render()
+end
+
+local function onVolumeEnd()
+	readVolume()
+end
+
+render = function()
+	local has = player ~= nil
+	local playing = has and player.status == "Playing"
+	local lengthMs = has and player.lengthMs or 0
+	local positionMs = has and player.positionMs or 0
+	local shownMs = seekValue or positionMs
+
+	local artPath = nil
+	if has then
+		artPath = art.resolve(player.artUrl, function()
+			if isOpen then render() end
+		end)
+	end
+
+	local children = {}
+
+	-- Header: title and player name, only with a player (S6).
+	if has then
+		table.insert(children, ui.row({ key = "head", align = "center", justify = "space_between" }, {
+			ui.label({ text = noctalia.tr("panel.title"), fontWeight = "bold" }),
+			ui.row({ fill = "surface_container", radius = 999, paddingH = 10, paddingV = 4 }, {
+				ui.label({ text = player.identity or "", fontSize = 12, color = "on_surface_variant" }),
+			}),
+		}))
+	end
+
+	table.insert(children, ui.row({ key = "art-row", justify = "center" }, { artNode(artPath) }))
+
+	if has then
+		table.insert(children, ui.column({ key = "info", align = "center", gap = 2 }, {
+			ui.label({
+				text = player.title or "",
+				fontSize = 18,
+				fontWeight = "bold",
+				color = "primary",
+				maxWidth = 320,
+				maxLines = 1,
+			}),
+			ui.label({
+				text = format.joinArtists(player.artists),
+				fontSize = 14,
+				color = "on_surface",
+				maxWidth = 320,
+				maxLines = 1,
+			}),
+			ui.label({
+				text = player.album or "",
+				fontSize = 12,
+				color = "on_surface_variant",
+				maxWidth = 320,
+				maxLines = 1,
+			}),
+		}))
+	end
+
+	-- Controls: repeat, previous, play/pause, next, shuffle (S5, S12-S14).
+	local loopIcon = loop == "Track" and "repeat-once" or "repeat"
+	table.insert(children, ui.row({ key = "controls", align = "center", justify = "center", gap = 10 }, {
+		iconButton({
+			key = "loop",
+			glyph = loopIcon,
+			enabled = has and loop ~= nil,
+			selected = loop == "Playlist" or loop == "Track",
+			onClick = onLoop,
+		}),
+		iconButton({ key = "prev", glyph = "player-skip-back", enabled = has, onClick = onPrevious }),
+		iconButton({
+			key = "play",
+			glyph = playing and "player-pause" or "player-play",
+			variant = "primary",
+			width = 48,
+			height = 48,
+			enabled = has,
+			onClick = onToggle,
+		}),
+		iconButton({ key = "next", glyph = "player-skip-forward", enabled = has, onClick = onNext }),
+		iconButton({
+			key = "shuffle",
+			glyph = "arrows-shuffle",
+			enabled = has and shuffle ~= nil,
+			selected = shuffle == true,
+			onClick = onShuffle,
+		}),
+	}))
+
+	-- Progress: times only with a player (S2, S3).
+	local progress = {}
+	if has then
+		table.insert(progress, ui.label({ key = "pos", text = format.formatTime(shownMs), fontSize = 12, color = "on_surface_variant", width = 40 }))
+	end
+	table.insert(progress, ui.slider({
+		key = "seek",
+		min = 0,
+		max = lengthMs > 0 and lengthMs or 1,
+		step = 1000,
+		value = math.min(shownMs, lengthMs > 0 and lengthMs or 1),
+		controlSize = "sm",
+		enabled = has and lengthMs > 0,
+		flexGrow = 1,
+		onChange = onSeekChange,
+		onDragEnd = onSeekEnd,
+	}))
+	if has then
+		table.insert(progress, ui.label({ key = "len", text = format.formatTime(lengthMs), fontSize = 12, color = "on_surface_variant", width = 40 }))
+	end
+	table.insert(children, ui.row({ key = "progress", align = "center", gap = 12 }, progress))
+
+	table.insert(children, ui.separator({ key = "sep", color = "surface_container" }))
+
+	-- Volume (S4).
+	local volRow = {}
+	if has then
+		table.insert(volRow, ui.label({ key = "vol-label", text = noctalia.tr("panel.volume"), fontSize = 12, color = "on_surface_variant" }))
+	end
+	table.insert(volRow, ui.slider({
+		key = "volume",
+		min = 0,
+		max = 100,
+		step = 1,
+		value = volume or 0,
+		controlSize = "sm",
+		enabled = has and volume ~= nil,
+		flexGrow = 1,
+		onChange = onVolumeChange,
+		onDragEnd = onVolumeEnd,
+	}))
+	if has and volume ~= nil then
+		table.insert(volRow, ui.label({ key = "vol-pct", text = tostring(volume) .. "%", fontSize = 12, color = "on_surface_variant", width = 40 }))
+	end
+	table.insert(children, ui.row({ key = "volume-row", align = "center", gap = 12 }, volRow))
+
+	panel.render(ui.column({ gap = 16, padding = 20, fill = "surface" }, children))
+end
+
+function onOpen(context)
+	isOpen = true
+	trackKey = ""
+	seekValue, dragging, seekHoldTicks = nil, false, 0
+	noctalia.setUpdateInterval(POLL_MS)
+	sync()
+	render()
+end
+
+function update()
+	if not isOpen then return end
+	sync()
+	-- Release the seek target once the player has reported the new position.
+	if not dragging and seekValue ~= nil then
+		seekHoldTicks -= 1
+		if seekHoldTicks <= 0 then
+			seekValue = nil
+		end
+	end
+	render()
+end
+
+function onClose()
+	isOpen = false
+end
