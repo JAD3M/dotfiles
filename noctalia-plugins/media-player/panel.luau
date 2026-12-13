@@ -49,7 +49,8 @@ local audioLevels = {} -- latest cava frame, 0-1
 local frameTicking = false
 local RING_FRAME_MS = 33 -- redraw the ring at ~30 fps: each redraw rebuilds the panel tree
 local sinceRedraw = 0
-local cavaConf = ""
+local cavaConf = "" -- set while a cava stream runs (audio mode)
+local cavaGen = 0
 for k = 1, RING_BARS do
 	visLevels[k] = 0
 	audioLevels[k] = 0
@@ -209,7 +210,11 @@ local function ringNode(artPath: string?)
 	})
 end
 
+-- runStream gives no handle to stop it, so cava is killed by its unique config
+-- path. cavaGen drops the lines and the late start of a stream that belongs to
+-- an earlier open of the panel.
 local function stopCava()
+	cavaGen += 1
 	if cavaConf ~= "" then
 		noctalia.runAsync({ "pkill", "-f", "cava -p " .. cavaConf })
 		cavaConf = ""
@@ -227,15 +232,22 @@ local function onCavaLine(line: string)
 end
 
 local function startCava()
+	cavaGen += 1
+	local gen = cavaGen
 	local conf = noctalia.pluginDataDir() .. "/cava.conf"
-	noctalia.runAsync({ "sh", "-c", "command -v cava" }, function(result)
-		if not isOpen or visMode ~= "audio" or result.exitCode ~= 0 then return end
+	local q = "'" .. conf .. "'"
+	-- Check, cleanup of an earlier cava and config first; '[c]ava' keeps pkill -f
+	-- from matching (and killing) this sh, whose own command line holds the pattern.
+	local prepare = "command -v cava >/dev/null || exit 1; pkill -f '[c]ava -p " .. conf .. "'; "
+		.. "printf '%s\\n' '[general]' 'bars = 56' 'framerate = 60' '[output]' 'method = raw' "
+		.. "'raw_target = /dev/stdout' 'data_format = ascii' 'ascii_max_range = 1000' "
+		.. "'bar_delimiter = 59' 'frame_delimiter = 10' > " .. q
+	noctalia.runAsync({ "sh", "-c", prepare }, function(result)
+		if gen ~= cavaGen or not isOpen or visMode ~= "audio" or result.exitCode ~= 0 then return end
 		cavaConf = conf
-		local q = "'" .. conf .. "'"
-		noctalia.runStream(
-			"pkill -f 'cava -p " .. conf .. "'; printf '%s\\n' '[general]' 'bars = 56' 'framerate = 60' '[output]' 'method = raw' 'raw_target = /dev/stdout' 'data_format = ascii' 'ascii_max_range = 1000' 'bar_delimiter = 59' 'frame_delimiter = 10' > " .. q .. " && exec cava -p " .. q,
-			onCavaLine
-		)
+		noctalia.runStream("cava -p " .. conf, function(line)
+			if gen == cavaGen then onCavaLine(line) end
+		end)
 	end)
 end
 
