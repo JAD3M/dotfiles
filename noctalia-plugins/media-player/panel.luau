@@ -6,7 +6,8 @@ local format = require("./lib/format.luau")
 local control = require("./lib/control.luau")
 local art = require("./lib/art.luau")
 
-local ART_SIZE = 140
+local ART_SIZE = 132
+local INFO_WIDTH = 388 -- 580 panel - 2*20 padding - 132 art - 20 gap (S27)
 local POLL_MS = 1000
 local SEEK_STEP_MS = 1000
 
@@ -235,30 +236,30 @@ render = function()
 		}))
 	end
 
-	table.insert(children, ui.row({ key = "art-row", justify = "center" }, { artNode(artPath) }))
-
+	-- Main block: art on the left, info and controls left-aligned on the right (S27).
+	local side = {}
 	if has then
-		table.insert(children, ui.column({ key = "info", align = "center", gap = 2 }, {
+		table.insert(side, ui.column({ key = "info", align = "start", gap = 2 }, {
 			ui.label({
 				text = player.title or "",
 				fontSize = 18,
 				fontWeight = "bold",
 				color = "primary",
-				maxWidth = 320,
+				maxWidth = INFO_WIDTH,
 				maxLines = 1,
 			}),
 			ui.label({
 				text = format.joinArtists(player.artists),
 				fontSize = 14,
 				color = "on_surface",
-				maxWidth = 320,
+				maxWidth = INFO_WIDTH,
 				maxLines = 1,
 			}),
 			ui.label({
 				text = player.album or "",
 				fontSize = 12,
 				color = "on_surface_variant",
-				maxWidth = 320,
+				maxWidth = INFO_WIDTH,
 				maxLines = 1,
 			}),
 		}))
@@ -266,7 +267,7 @@ render = function()
 
 	-- Controls: repeat, previous, play/pause, next, shuffle (S5, S12-S14).
 	local loopIcon = loop == "Track" and "repeat-once" or "repeat"
-	table.insert(children, ui.row({ key = "controls", align = "center", justify = "center", gap = 10 }, {
+	table.insert(side, ui.row({ key = "controls", align = "center", justify = "start", gap = 10 }, {
 		iconButton({
 			key = "loop",
 			glyph = loopIcon,
@@ -292,6 +293,10 @@ render = function()
 			selected = shuffle == true,
 			onClick = onShuffle,
 		}),
+	}))
+	table.insert(children, ui.row({ key = "main", align = "center", gap = 20 }, {
+		artNode(artPath),
+		ui.column({ key = "side", align = "start", gap = 14, flexGrow = 1 }, side),
 	}))
 
 	-- Progress: times only with a player (S2, S3).
@@ -321,11 +326,12 @@ render = function()
 
 	table.insert(children, ui.separator({ key = "sep", color = "surface_container" }))
 
-	-- Volume (S4).
-	local volRow = {}
-	if has then
-		table.insert(volRow, ui.label({ key = "vol-label", text = noctalia.tr("panel.volume"), fontSize = 12, color = "on_surface_variant" }))
-	end
+	-- Volume (S4): speaker icon with the "Volumen" text as its tooltip, no visible label.
+	local volRow = {
+		ui.row({ key = "vol-icon", tooltip = has and noctalia.tr("panel.volume") or nil }, {
+			ui.glyph({ name = "volume", size = 20, color = "on_surface_variant" }),
+		}),
+	}
 	table.insert(volRow, ui.slider({
 		key = "volume",
 		min = 0,

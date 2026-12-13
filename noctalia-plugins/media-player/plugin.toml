@@ -13,7 +13,7 @@ description = "Control the active MPRIS player from a bar widget and a panel."
 [[panel]]
 id = "panel"
 entry = "panel.luau"
-width = 360
+width = 580
 height = "content"
 max_height = 640
 # Attached to the bar widget that opened it, like a built-in bar panel (S23).
