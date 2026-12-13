@@ -53,8 +53,8 @@ Los `S#` citan textualmente `architecture.md`.
 | T4 | S7, S8, S10, S11, S15, S16, S17 (widget) | worker B (paralelo con T3): `widget.luau` | hecho (lint ok; vivo: L11) | ver L11 |
 | T5 | S1–S20 | inline: lint + validación en vivo por `S#` con capturas de pantalla; el humano confirma lo visual | pendiente | — |
 | T6 | S23 | inline: `[[panel]] placement = "attached"`, `position = "auto"`, `open_near_click`, `[widget.actions] left = "panel-toggle local/media-player:panel"` (patrón de `jrohland/claudecode`); regla en `PLUGINS.md` | hecho (lint ok; vivo pendiente) | — |
-| T7 | S21 | worker C (paralelo con T8): `panel.luau` se actualiza en vivo | pendiente | — |
-| T8 | S22, S24 | worker D (paralelo con T7): `widget.luau` una sola línea + ajustes de tamaño (`plugin.toml` settings, `translations/*.json`) | pendiente | — |
+| T7 | S21 | worker C (paralelo con T8): `panel.luau` se actualiza en vivo | hecho (ticks en log) | d7eeef8 |
+| T8 | S22, S24 | worker D (paralelo con T7): `widget.luau` una sola línea + ajustes de tamaño (`plugin.toml` settings, `translations/*.json`) | hecho (una línea vista en vivo) | d7eeef8 |
 
 Checks: no hay runner de Luau instalado (`luau`/`lune` ausentes), así que test-first no aplica; la verificación es `noctalia plugins lint media-player` más validación en vivo por `S#` (habilitar con `noctalia msg plugins`, capturas con la herramienta de pantalla).
 Entrega: pronóstico ~700 líneas autoradas (> 400): estrategia `ask-on-risk`; se decide recién cuando el humano pida publicar. Commits solo de `design/media-player/`, `odd/tasks/media-player.md` y `media-player/` (L3).

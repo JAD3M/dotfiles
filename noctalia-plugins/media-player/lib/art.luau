@@ -5,6 +5,8 @@ local art = {}
 
 local ready: { [string]: string } = {} -- url -> local path
 local pending: { [string]: boolean } = {}
+local failedAt: { [string]: number } = {} -- url -> nowMs() of the last failed download
+local RETRY_MS = 30000
 
 -- Stable file name for a URL (djb2 hash), so the same cover is not downloaded twice.
 local function fileName(url: string): string
@@ -36,13 +38,20 @@ function art.resolve(url: string?, onReady: ((string) -> ())?): string?
 		ready[url] = path
 		return path
 	end
+	local failed = failedAt[url]
+	if failed ~= nil and noctalia.nowMs() - failed < RETRY_MS then
+		return nil
+	end
 	if not pending[url] then
 		pending[url] = true
 		noctalia.download(url, path, function(ok)
 			pending[url] = nil
 			if ok then
+				failedAt[url] = nil
 				ready[url] = path
 				if onReady then onReady(path) end
+			else
+				failedAt[url] = noctalia.nowMs()
 			end
 		end)
 	end

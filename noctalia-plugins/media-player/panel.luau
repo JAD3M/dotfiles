@@ -351,4 +351,5 @@ end
 
 function onClose()
 	isOpen = false
+	panel.setWantsSecondTicks(false)
 end
