@@ -22,6 +22,15 @@ local dragging = false
 local renderedSeek = 0 -- value last given to the seek slider (ms)
 local pendingStatus: string? = nil -- status expected after the user's play/pause click
 local pendingTicks = 0 -- updates to keep showing pendingStatus if the player is slow
+-- Shuffle/loop: Spotify updates the MPRIS property a moment after the command
+-- returns, so an immediate re-read gives the old value. A click shows the new
+-- value at once (optimistic); modeGen drops reads started before the click, and
+-- polling resumes after MODE_HOLD_TICKS to converge to the real state (S21).
+local MODE_HOLD_TICKS = 2
+local MODE_POLL_TICKS = 2
+local modeGen = 0
+local modeHold = 0
+local modePoll = 0
 
 local render
 
@@ -54,8 +63,9 @@ end
 local function readShuffle()
 	if player == nil then return end
 	local key = keyOf(player)
+	local gen = modeGen
 	control.readShuffle(player, function(v)
-		if isCurrent(key) then
+		if isCurrent(key) and gen == modeGen then
 			shuffle = v
 			render()
 		end
@@ -65,8 +75,9 @@ end
 local function readLoop()
 	if player == nil then return end
 	local key = keyOf(player)
+	local gen = modeGen
 	control.readLoop(player, function(v)
-		if isCurrent(key) then
+		if isCurrent(key) and gen == modeGen then
 			loop = v
 			render()
 		end
@@ -144,20 +155,22 @@ local function onToggle()
 end
 
 local function onShuffle()
-	if player == nil then return end
-	control.toggleShuffle(player, function()
-		readShuffle()
-	end)
+	if player == nil or shuffle == nil then return end
+	shuffle = not shuffle
+	modeGen += 1
+	modeHold, modePoll = MODE_HOLD_TICKS, 0
+	render()
+	control.toggleShuffle(player, nil)
 end
 
 local function onLoop()
 	if player == nil or loop == nil then return end
 	local mode = control.nextLoop(loop)
 	loop = mode
+	modeGen += 1
+	modeHold, modePoll = MODE_HOLD_TICKS, 0
 	render()
-	control.setLoop(player, mode, function()
-		readLoop()
-	end)
+	control.setLoop(player, mode, nil)
 end
 
 local function onSeekChange(value)
@@ -338,6 +351,7 @@ function onOpen(context)
 	trackKey = ""
 	seekValue, dragging, seekHoldTicks = nil, false, 0
 	pendingStatus, pendingTicks = nil, 0
+	modeHold, modePoll = 0, 0
 	noctalia.setUpdateInterval(POLL_MS)
 	panel.setWantsSecondTicks(true)
 	sync()
@@ -347,6 +361,22 @@ end
 function update()
 	if not isOpen then return end
 	sync()
+	-- Converge shuffle/loop to the player's real state, which also picks up
+	-- changes made in the player's own UI (S21).
+	if modeHold > 0 then
+		modeHold -= 1
+		if modeHold == 0 then
+			readShuffle()
+			readLoop()
+		end
+	else
+		modePoll += 1
+		if modePoll >= MODE_POLL_TICKS then
+			modePoll = 0
+			readShuffle()
+			readLoop()
+		end
+	end
 	-- Release the seek target once the player has reported the new position.
 	if not dragging and seekValue ~= nil then
 		seekHoldTicks -= 1
