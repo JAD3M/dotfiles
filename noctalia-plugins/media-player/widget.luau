@@ -26,12 +26,20 @@ local LINE_H_RATIO = 1.5
 local PAUSE_MS = 1500 -- marquee pause at both ends
 local IDLE_INTERVAL = 1000
 local SCROLL_INTERVAL = 50
+local SPIN_INTERVAL = 100 -- album art rotation tick (cheaper than the marquee's)
+local SPIN_DEG_PER_S = 60
+local VOLUME_STEP = 5 -- percent per wheel notch
+local VOLUME_CACHE_MS = 1500 -- reuse the last volume we set while a scroll burst runs
+local SQUARE_FALLBACK = 0.25 -- rounded-square radius / art size when the bar has no explicit capsule radius
 
 local hovered = false
 local interval = IDLE_INTERVAL
 local marqueeKey = nil -- text the current marquee cycle belongs to
 local marqueeStart = 0
 local refresh
+local capsuleRadius = nil -- explicit bar capsule radius, resolved once (false = automatic)
+local volumeGuess = nil
+local volumeGuessAt = 0
 
 local function cfgBool(key, default)
 	local v = noctalia.getConfig(key)
@@ -67,6 +75,25 @@ local function metrics()
 	return artSize, fontSize, fontSize * CHAR_W_RATIO, math.max(artSize, math.ceil(fontSize * LINE_H_RATIO))
 end
 
+-- Radius for the non-circular cover. The built-in media widget follows the resolved
+-- bar capsule radius; the plugin API only exposes the effective config, so read
+-- bar.<first bar>.capsule_radius. Unset ("automatic" pill radius) falls back to a
+-- fraction of the art size. The radius is limited to half the art size.
+local function coverRadius(artSize)
+	if capsuleRadius == nil then
+		capsuleRadius = false
+		local bar = noctalia.getSetting("bar.order[0]")
+		if type(bar) == "string" then
+			local r = noctalia.getSetting("bar." .. bar .. ".capsule_radius")
+			if type(r) == "number" then
+				capsuleRadius = r
+			end
+		end
+	end
+	local r = capsuleRadius or artSize * SQUARE_FALLBACK
+	return math.clamp(r, 0, artSize / 2)
+end
+
 local function setInterval(ms)
 	if ms ~= interval then
 		interval = ms
@@ -89,20 +116,23 @@ local function marqueeOffset(overflow, speed)
 	return overflow * (1 - (t - 2 * PAUSE_MS - travel) / travel)
 end
 
+-- Returns the node and whether it is spinning (needs the fast tick).
 local function artNode(player, artSize)
 	local path = art.resolve(player.artUrl, function()
 		refresh()
 	end)
 	if path ~= nil then
+		local spin = cfgBool("rotate_album_art", false) and player.status == "Playing"
 		return ui.image({
 			path = path,
 			width = artSize,
 			height = artSize,
-			radius = artSize / 2,
+			radius = cfgBool("circular_album_art", true) and artSize / 2 or coverRadius(artSize),
 			fit = "cover",
-		})
+			rotation = spin and (noctalia.nowMs() * SPIN_DEG_PER_S / 1000) % 360 or 0,
+		}), spin
 	end
-	return ui.glyph({ name = "music", size = artSize - 4 })
+	return ui.glyph({ name = "music", size = artSize - 4 }), false
 end
 
 local function onHover(state)
@@ -112,12 +142,22 @@ end
 
 refresh = function()
 	local player = noctalia.mediaPlayer()
-	if player == nil or player.status == "Stopped" or (player.status == "Paused" and cfgBool("hide_when_paused", false)) then
+	local noMedia = player == nil or player.status == "Stopped"
+	local idle = player == nil or player.status ~= "Playing"
+	local idleHide = (noMedia and cfgBool("hide_when_no_media", true)) or (idle and cfgBool("hide_when_idle", false))
+	if idleHide then
 		barWidget.setVisible(false)
 		setInterval(IDLE_INTERVAL)
 		return
 	end
 	barWidget.setVisible(true)
+	if player == nil then
+		-- Visible without a player (hide_when_no_media off): a music glyph only.
+		local artSize = metrics()
+		barWidget.render(ui.glyph({ name = "music", size = artSize - 4 }))
+		setInterval(IDLE_INTERVAL)
+		return
+	end
 
 	local vertical = barWidget.isVertical()
 	local artSize, fontSize, charW, lineH = metrics()
@@ -131,11 +171,13 @@ refresh = function()
 	local textNode = nil
 
 	if showText then
-		local limit = vertical and cfgNumber("vertical_length", 150) or cfgNumber("max_width", 220)
+		local limit = math.max(1, cfgNumber("max_length", 220))
 		local textW = (utf8.len(text) or #text) * charW
-		local slot = math.min(textW, limit)
-		local overflow = textW - slot
-		local mode = cfgString("marquee", "always")
+		-- min_length is the whole widget; the text slot gets what the art and gap leave.
+		local minSlot = math.min(limit, cfgNumber("min_length", 80) - (showArt and (artSize + GAP) or 0))
+		local slot = math.max(math.min(textW, limit), minSlot)
+		local overflow = math.max(0, textW - slot)
+		local mode = cfgString("title_scroll", "always")
 		local canScroll = overflow > 0 and player.status == "Playing" and (mode == "always" or (mode == "on_hover" and hovered))
 
 		local label
@@ -174,8 +216,9 @@ refresh = function()
 	end
 
 	local artSlot = nil
+	local spinning = false
 	if showArt then
-		artSlot = artNode(player, artSize)
+		artSlot, spinning = artNode(player, artSize)
 	elseif not showText then
 		-- Art and text both hidden: a music glyph keeps the widget from being empty (S16).
 		artSlot = ui.glyph({ name = "music", size = artSize - 4 })
@@ -194,7 +237,7 @@ refresh = function()
 		barWidget.render(ui.row({ gap = GAP, align = "center", onHover = onHover }, children))
 	end
 
-	setInterval(scrolling and SCROLL_INTERVAL or IDLE_INTERVAL)
+	setInterval(scrolling and SCROLL_INTERVAL or (spinning and SPIN_INTERVAL or IDLE_INTERVAL))
 end
 
 function update()
@@ -207,6 +250,32 @@ end
 
 function onClick()
 	noctalia.togglePanel(PANEL_ID)
+end
+
+-- Wheel: volume of the active player, 5% per notch (up = louder).
+function onScroll(axis, steps)
+	if axis ~= "vertical" or steps == 0 then
+		return
+	end
+	local player = noctalia.mediaPlayer()
+	if player == nil then
+		return
+	end
+	local function apply(current)
+		if current == nil then
+			return
+		end
+		local target = math.clamp(current - steps * VOLUME_STEP, 0, 100)
+		volumeGuess = target
+		volumeGuessAt = noctalia.nowMs()
+		control.setVolume(target)
+	end
+	-- A burst of notches arrives faster than playerctl answers: chain on our own last value.
+	if volumeGuess ~= nil and noctalia.nowMs() - volumeGuessAt < VOLUME_CACHE_MS then
+		apply(volumeGuess)
+	else
+		control.readVolume(player, apply)
+	end
 end
 
 function onRightClick()
