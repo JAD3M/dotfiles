@@ -2,9 +2,9 @@
 
 Plugin con dos piezas: un **panel** nuevo (volumen, posición, aleatorio y repetir) y un **widget de barra** de texto que se adapta a barra horizontal y vertical, con marquee para textos largos.
 
-- Id: `local/media-player` · `plugin_api = 52` (rotación, `translate` y `clip` en contenedores lo exigen) · dependencias: `playerctl`.
+- Id: `local/media-player` · `plugin_api = 52` (rotación, `translate` y `clip` en contenedores lo exigen) · dependencias: `playerctl`; opcional `cava` (solo modo `audio` del anillo).
 - Base: el reproductor nativo de Noctalia (pestaña Medios). Referencia visual: `mockups/panel.html` y `mockups/bar-widget.html`.
-- Estado: este documento es el diseño objetivo. La v1 ya está implementada y mergeada (`odd/tasks/media-player.md`); lo pendiente es **S27** (la v1 hizo el panel en una columna de 360 px, centrada, en vez del layout ancho) y **S28**, diferido.
+- Estado: este documento es el diseño objetivo. La v1 ya está implementada y mergeada (`odd/tasks/media-player.md`); lo pendiente es **S27** (la v1 hizo el panel en una columna de 360 px, centrada, en vez del layout ancho) y **S28** (anillo visualizador, opcional, a medir antes de dejarlo activo).
 
 ## Specs (criterios de aceptación)
 
@@ -19,7 +19,7 @@ Plugin con dos piezas: un **panel** nuevo (volumen, posición, aleatorio y repet
 - **S13** El botón repetir cicla `Ninguno → Lista → Pista → Ninguno`; resaltado con icono de repetir en Lista y con icono de repetir-una en Pista.
 - **S14** Funciona con cualquier reproductor MPRIS (apps de música, navegadores, etc.). Aleatorio y repetir se habilitan solo si el reproductor los soporta; si no, quedan deshabilitados.
 - **S27 (pendiente en v1)** El panel sigue `mockups/panel.html` y la sección "Layout del panel": tarjeta ancha de **580 px**, carátula circular a la **izquierda** y, a su derecha, título, artista, álbum y la fila de controles **alineados a la izquierda**.
-- **S28 (diferido a v2, no implementado)** Anillo de 56 barras radiales animado alrededor de la carátula (ver "Anillo visualizador"). No entra mientras animar desde Luau cueste CPU (ver Marquee y riesgo 9).
+- **S28 (v2, opcional)** Alrededor de la carátula del panel hay un anillo de 56 barras radiales, como el modo "Anillos" del visualizador de audio nativo. Se anima mientras `status = "Playing"` y queda apagado y quieto en pausa o sin reproductor. Colores `primary` y `secondary`, alternados. Se controla con el ajuste `visualizer` (`off`, `decorative`, `audio`); queda en `off` por defecto **hasta medir el consumo de CPU** (ver "Anillo visualizador" y riesgo 9).
 - **S6** Sin reproductor activo el panel no muestra ningún texto, tampoco el título `Ahora sonando`: solo carátula vacía y controles deshabilitados. El título aparece cuando hay reproductor.
 
 **Widget de barra**
@@ -84,7 +84,7 @@ Referencia: `mockups/panel.html`, artboard 1. Medidas en px lógicos.
 - `[[panel]]`: `width = 580`, `height = "content"`, sigue `placement = "attached"` (S23). Fondo `surface`, padding 20, separación 16 entre bloques.
 - **Encabezado** (solo con reproductor): título `Ahora sonando` a la izquierda, chip con el nombre del reproductor a la derecha.
 - **Bloque principal**: fila con la carátula a la izquierda y una columna a la derecha, centrada verticalmente y con todo **alineado a la izquierda**.
-  - Carátula: círculo de 132, borde sólido de 2 en `primary` (el borde punteado no es posible). Vacío: círculo `surface_container`.
+  - Carátula: círculo de 132, borde sólido de 2 en `primary` (el borde punteado no es posible). Vacío: círculo `surface_container`. Con `visualizer` distinto de `off` (S28) el anillo rodea la carátula (176 en total) y sustituye ese borde.
   - Columna: título (18, negrita, `primary`), artista (14, `on_surface`), álbum (12, `on_surface_variant`), y 14 más abajo la fila de controles (separación 10, alineada a la izquierda): repetir, anterior, play/pausa (48), siguiente, aleatorio.
 - **Progreso**: tiempo actual (ancho 40), slider que ocupa el resto, duración (ancho 40).
 - Separador.
@@ -98,15 +98,16 @@ Referencia: `mockups/panel.html`, artboard 1. Medidas en px lógicos.
 - Horizontal: `ui.row` con carátula y `ui.label` de una línea con `maxWidth`.
 - Vertical: `ui.column` con un `ui.box` de tamaño fijo arriba (ancho = grosor de la barra, alto = `max_length`) que contiene el `ui.label` con `rotation = -90`, y debajo la carátula, junto al inicio del texto. La rotación **solo pinta, no cambia el layout**, por eso el tamaño lo fija el contenedor.
 
-## Anillo visualizador (panel) — diferido a v2 (S28)
+## Anillo visualizador (panel) — opcional, v2 (S28)
 
-> La v1 quitó incluso la rotación de la carátula porque re-renderizar desde Luau en cada frame subió ~10 puntos de CPU (Log L16 del orquestador). Un anillo de 56 barras animado por frame es más caro. Solo vuelve si Noctalia ofrece animación declarativa o si el costo medido es aceptable.
+Objetivo: poder **medir** el costo de animarlo desde Luau antes de decidir si queda activo. El Gentleman ya quitó la rotación de la carátula del *widget de barra* por CPU (L16), pero ese widget se anima siempre; el anillo vive en el panel, que solo anima mientras está abierto y reproduciendo, así que el costo debería ser menor. No está medido.
 
 - Son 56 `ui.box` finos colocados alrededor de la carátula. Cada barra usa `rotation` (ángulo), `translateY` (radio) y `scaleY` (altura): estas props **solo pintan y no recalculan el layout**, así que animarlas en cada frame es barato.
 - El panel sí tiene `onFrameTick` (`panel.setNeedsFrameTick(true)`), que se activa solo con el panel abierto y `status = "Playing"`. Todo el anillo gira lento y se detiene en pausa.
 - Modo `decorative`: la altura sale de una función del tiempo; **no reacciona al audio** (es honesto decirlo en los ajustes).
 - Modo `audio`: la altura sale de las 56 bandas de `cava`, suavizadas entre frames.
 - Solo en el panel: el widget de barra no tiene `onFrameTick`.
+- Medición (condición para activarlo por defecto): `top`/`pidstat` de `noctalia` con el panel abierto y reproduciendo, con `visualizer = off`, `decorative` y `audio`; reportar los tres números. Si `decorative` o `audio` suma más de unos pocos puntos sobre `off`, el valor por defecto sigue siendo `off`.
 
 ## Marquee
 
@@ -136,14 +137,14 @@ Implementados como los del widget nativo `media` (L14 del orquestador). Todos vi
 
 Nombres que cambiaron respecto al primer diseño: `marquee` → `title_scroll`; `max_width` y `vertical_length` → `max_length` (más `min_length`); `hide_when_paused` → `hide_when_idle`; `marquee_speed` sigue igual.
 
-Además: la rueda sobre el widget sube y baja el volumen del reproductor 5 % por paso (el shell agrega `enable_scroll`). Diferido a v2: `visualizer`.
+Además: la rueda sobre el widget sube y baja el volumen del reproductor 5 % por paso (el shell agrega `enable_scroll`). Ajuste del panel (S28, v2): `visualizer` — `off` (defecto), `decorative` (animación propia, no reacciona al audio) o `audio` (barras que siguen el audio vía `cava`; si `cava` no está instalado cae a `decorative`).
 
 ## Fuera de alcance (v1)
 
 - Selector de dispositivo de salida y columna de apps (aparecen en la referencia visual).
 - Cambio de reproductor (`next-player`).
 - Filtrar solo apps de música (se descartó: el plugin acepta cualquier reproductor).
-- Rotar la carátula (se quitó por CPU, L16) y el anillo visualizador (S28).
+- Rotar la carátula en el widget de barra (se quitó por CPU, L16).
 
 ## Riesgos
 
@@ -160,5 +161,5 @@ Además: la rueda sobre el widget sube y baja el volumen del reproductor 5 % por
 
 6. **CPU del marquee** — con el intervalo de 16 ms `noctalia` ronda el 40 % de CPU reproduciendo (L16 del orquestador). Medir con 50 ms y decidir con el humano si se cambia el intervalo. La detección de "no cabe" sigue siendo una estimación (8 px por carácter).
 7. **Qué reproductor es el activo** — el plugin lee el activo del shell; si un navegador desplaza a Spotify, se muestra el navegador.
-9. **Animaciones desde Luau** — cualquier animación por frame (anillo, rotación de carátula) cuesta CPU porque re-renderiza el árbol. Bloquea S28.
+9. **Animación del anillo (S28)** — 56 nodos con `rotation`/`scaleY` actualizados por frame desde Luau re-renderizan el árbol del panel en cada frame. Medir el CPU en los tres modos (ver "Anillo visualizador"). Confirmar además que `cava` + `runStream` entrega datos con baja latencia y se cierra al cerrar el panel (sin procesos huérfanos).
 10. **Layout del panel** — comprobar que la tarjeta ancha de 580 px queda bien pegada a la barra (S23) en barra lateral y en barra horizontal.
