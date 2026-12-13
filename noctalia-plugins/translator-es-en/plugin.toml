@@ -1,0 +1,40 @@
+id = "local/translator-es-en"
+name = "Translator ES-EN"
+version = "1.0.0"
+plugin_api = 3
+author = "noctalia"
+license = "MIT"
+dependencies = []
+tags = ["language", "launcher"]
+icon = "language"
+description = "Translate between Spanish and English from the launcher."
+
+
+[[launcher_provider]]
+id = "translate"
+entry = "translator.luau"
+prefix = "tr"
+glyph = "language"
+include_in_global_search = false
+debounce_ms = 300  # wait for typing to settle before calling the provider
+
+
+[[setting]]
+key = "provider"
+type = "select"
+label_key = "settings.provider.label"
+description_key = "settings.provider.description"
+default = "google"
+options = [
+  { value = "google", label_key = "settings.provider.options.google" },
+  { value = "deepl", label_key = "settings.provider.options.deepl" },
+]
+
+
+[[setting]]
+key = "deepl_api_key"
+type = "string"
+label_key = "settings.deepl_api_key.label"
+description_key = "settings.deepl_api_key.description"
+default = ""
+visible_when = { key = "provider", values = ["deepl"] }
