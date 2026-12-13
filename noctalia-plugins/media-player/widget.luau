@@ -37,6 +37,7 @@ local interval = IDLE_INTERVAL
 local marqueeKey = nil -- text the current marquee cycle belongs to
 local marqueeStart = 0
 local refresh
+local lastVertical = nil -- last orientation read inside update(); callbacks cannot read it
 local model = nil -- what the last refresh() decided to draw; animation ticks redraw it
 local lastFull = 0
 local capsuleRadius = nil -- explicit bar capsule radius, resolved once (false = automatic)
@@ -118,8 +119,9 @@ local function marqueeOffset(overflow, speed, now)
 	return overflow * (1 - (t - 2 * PAUSE_MS - travel) / travel)
 end
 
+-- The shell passes the hover state as the string "true" / "false" (verified in the log).
 local function onHover(state)
-	hovered = state == "true"
+	hovered = state == "true" or state == true
 	refresh()
 end
 
@@ -185,7 +187,9 @@ local function build(m, now)
 	return ui.row({ gap = GAP, align = "center", onHover = onHover }, children)
 end
 
-refresh = function()
+-- fromCallback: called from an async callback (art download). Outside update(),
+-- barWidget.isVertical() answers false, so the orientation seen last is reused.
+refresh = function(fromCallback)
 	model = nil
 	local player = noctalia.mediaPlayer()
 	local noMedia = player == nil or player.status == "Stopped"
@@ -205,6 +209,14 @@ refresh = function()
 		return
 	end
 
+	local vertical
+	if fromCallback and lastVertical ~= nil then
+		vertical = lastVertical
+	else
+		vertical = barWidget.isVertical()
+		lastVertical = vertical
+	end
+
 	local artSize, fontSize, charW, lineH = metrics()
 	local showArt = cfgBool("show_art", true)
 	local showText = cfgBool("show_text", true)
@@ -212,7 +224,7 @@ refresh = function()
 	showText = text ~= ""
 
 	local m = {
-		vertical = barWidget.isVertical(),
+		vertical = vertical,
 		showArt = showArt,
 		artSize = artSize,
 		fontSize = fontSize,
@@ -252,7 +264,7 @@ refresh = function()
 
 	if showArt then
 		local path = art.resolve(player.artUrl, function()
-			refresh()
+			refresh(true)
 		end)
 		if path ~= nil then
 			m.artPath = path
