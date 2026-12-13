@@ -1,0 +1,63 @@
+# media-player — plugin de reproductor de música para Noctalia
+
+Feature: plugin `local/media-player` (panel + widget de barra) según `design/media-player/architecture.md`, aprobado por el humano.
+Rama: `feat/media-player` (repo `~/dotfiles`). Leé hasta `## Log` antes de editar.
+
+## Specs
+
+Fuentes obligatorias: `design/media-player/architecture.md` (tablas de Piezas, Datos y servicios, Colores, Orientación, Marquee, Ajustes, Fuera de alcance, Riesgos), `design/system.md`, `design/media-player/mockups/*.html`, `PLUGINS.md` y la referencia base https://docs.noctalia.dev/noctalia/v5.7.0/plugins/development/.
+Los `S#` citan textualmente `architecture.md`.
+
+**Panel**
+
+- **S1** El panel muestra título, artista y álbum de la pista activa, carátula circular y el nombre del reproductor (p. ej. `Spotify`, `Firefox`).
+- **S2** Muestra la posición actual y la duración en formato `m:ss` (p. ej. `1:07` y `3:24`), avanzando una vez por segundo mientras `status = "Playing"`.
+- **S3** Mover el slider de progreso salta a ese punto de la canción al soltar.
+- **S4** Tiene un slider de volumen 0–100 con el porcentaje al lado (p. ej. `40%`), que controla el volumen del reproductor activo.
+- **S5** Fila de controles, de izquierda a derecha: repetir, anterior, play/pausa, siguiente, aleatorio. Anterior, play/pausa y siguiente actúan sobre el reproductor activo; el icono de play/pausa refleja `status`.
+- **S6** Sin reproductor activo el panel no muestra ningún texto: carátula vacía y controles deshabilitados. *(Decisión del humano, L2: el título `Ahora sonando` también se oculta sin reproductor.)*
+- **S12** El botón aleatorio alterna el modo aleatorio y se ve resaltado (`selected`) cuando está activo.
+- **S13** El botón repetir cicla `Ninguno → Lista → Pista → Ninguno`; resaltado con icono de repetir en Lista y con icono de repetir-una en Pista.
+- **S14** Funciona con cualquier reproductor MPRIS (apps de música, navegadores, etc.). Aleatorio y repetir se habilitan solo si el reproductor los soporta; si no, quedan deshabilitados.
+
+**Widget de barra**
+
+- **S7** Horizontal: carátula circular pequeña y `Título — Artista` en una línea.
+- **S8** Vertical: el mismo texto **rotado -90°**, leído de abajo hacia arriba, con la carátula **abajo**, junto al inicio del texto (igual que en horizontal va a la izquierda); recortado con `…` al alto máximo (`vertical_length`).
+- **S15** Si el texto no cabe, se desplaza (marquee) en ambas orientaciones: pausa de 1,5 s al inicio, avanza hasta mostrar el final, pausa de 1,5 s y vuelve al inicio. En vertical el texto se lee de abajo hacia arriba y el marquee lo desliza hacia abajo, igual que en horizontal se desliza hacia la izquierda. Modo configurable: `none`, `always` u `on_hover`.
+- **S16** Se puede ocultar la carátula, el texto o elegir qué texto se muestra (ver Ajustes). Con el texto oculto queda solo la carátula; si carátula y texto están ocultos se muestra un icono de música para que el widget no quede vacío.
+- **S10** Clic izquierdo abre/cierra el panel; clic derecho alterna play/pausa.
+- **S11** Sin reproductor activo (o en `Stopped`) el widget **desaparece** de la barra y vuelve a aparecer cuando hay un reproductor. No muestra ningún texto de "sin reproducción".
+
+**Común**
+
+- **S17** cambiar el tema, el modo claro/oscuro o el fondo de pantalla del shell cambia los colores del panel y del widget sin recargar el plugin.
+- **S18** "No hay textos de estado vacío. Textos de UI (clave → es): `panel.title` → `Ahora sonando`, `panel.volume` → `Volumen`." Todo texto visible va en `translations/es.json` con clave (`design/system.md`).
+- **S19** Ajustes `[[setting]]` exactamente como la tabla "Ajustes" de `architecture.md`: `show_art`, `show_text`, `text_content`, `marquee`, `marquee_speed`, `max_width`, `vertical_length`, `hide_when_paused`, con sus tipos y defectos.
+- **S20** Id `local/media-player` · `plugin_api = 51` *(corregido a 52 por L6/L9)* · dependencias: `playerctl`. Pasa `noctalia plugins lint`.
+
+## Tasks
+
+| ID | Specs | Ruta | Estado | Commit |
+| --- | --- | --- | --- | --- |
+| T1 | S4, S14, riesgo 4 | inline: spikes `volume-set` vs `playerctl volume` y shuffle/loop (L7); rotación y fuente pasan a T5 (L8) | hecho | — |
+| T2 | S18, S19, S20, base de S2/S14 | inline: `plugin.toml`, `translations/es.json` + `en.json` (lint exige `en.json`), `lib/format.luau`, `lib/control.luau`, `lib/art.luau` | hecho (lint: solo faltan `panel.luau`/`widget.luau`) | ver L10 |
+| T3 | S1–S6, S12–S14, S17 (panel) | worker A (paralelo con T4): `panel.luau` | pendiente | — |
+| T4 | S7, S8, S10, S11, S15, S16, S17 (widget) | worker B (paralelo con T3): `widget.luau` | pendiente | — |
+| T5 | S1–S20 | inline: lint + validación en vivo por `S#` con capturas de pantalla; el humano confirma lo visual | pendiente | — |
+
+Checks: no hay runner de Luau instalado (`luau`/`lune` ausentes), así que test-first no aplica; la verificación es `noctalia plugins lint media-player` más validación en vivo por `S#` (habilitar con `noctalia msg plugins`, capturas con la herramienta de pantalla).
+Entrega: pronóstico ~700 líneas autoradas (> 400): estrategia `ask-on-risk`; se decide recién cuando el humano pida publicar. Commits solo de `design/media-player/`, `odd/tasks/media-player.md` y `media-player/` (L3).
+
+## Log
+
+- **L1** (pedido original): "como primer plugin voy a crear un plugin de reproductor de musica algo sensillo que controle el audio de por ejemplo spotify o solo la musica" — luego "listo media-player" con el diseño en `design/media-player/`.
+- **L2** Pregunta: ¿`panel.title` → `Ahora sonando` se oculta sin reproductor? Respuesta del humano: "Se oculta también".
+- **L3** Pregunta: ¿qué commitear en `feat/media-player`? Respuesta: "Solo media-player" (no commitear `translator-es-en/`, `PLUGINS.md` ni `design/system.md`).
+- **L4** Pregunta: ¿cómo validar en vivo? Respuesta: "Yo habilito y capturo pantalla" (el orquestador habilita el plugin y captura pantalla; el humano confirma lo visual).
+- **L5** Rama `feat/media-player` creada desde `master`. `playerctl` en `/usr/bin/playerctl`, Noctalia v5.7.0.
+- **L6** Explorador (docs v5.7.0, ver respuesta de `gentle-ai-explore`): `rotation`/`translateX/Y`/`clip` en contenedores exigen `plugin_api = 52` (no 51); tipos de setting son `int`/`double` (no "número"); visibilidad condicional = `visible_when = { key = "show_text", values = ["true"] }`; `surface_variant` retirado en nivel 43 (`surface_container` u `outline_variant`); `ui.slider` no documenta props de color; `noctalia.download(url, dest, cb)` con `cb(ok: boolean)` y sin cache propio; `ui.image` circular = `radius` = mitad del tamaño; `mediaPlayer()` devuelve `nil` sin reproductor, `artists` es tabla, `lengthMs`, `busName`, `identity`; `require("./lib/x.luau")` desde nivel 22; `[widget.actions]` puede pisar `onRightClick`.
+- **L7** Spike T1 (riesgo 4, verificado): `noctalia msg media volume-set 44` cambió solo el reproductor activo (firefox 1.0 → 0.44, spotify sin cambio); `playerctl -p firefox volume` leyó 0.44: mismo volumen, escala 0–1. Restaurado a 1.0. Shuffle: `playerctl -p spotify shuffle Toggle` exit 0; en firefox exit 1 (`No existe la propiedad «Shuffle»`); `playerctl -p firefox shuffle` (lectura) imprime `No player could handle this command` → S14 se detecta por exit code. `-p` necesita el nombre de bus (`spotify`, `firefox.instance_1_54695`), no `identity`: derivarlo de `busName` quitando `org.mpris.MediaPlayer2.`.
+- **L9** Decisiones del humano: `surface_variant` → "surface_container (Recommended)"; colores de slider → "Slider nativo del tema" (sin props de color en `ui.slider`); si la rotación -90° falla en el spike → "Parar y rediseñar" (frenar T4 vertical y volver al agente de diseño). Correcciones técnicas del orquestador sobre el diseño: `plugin_api = 52`, `int` en ajustes numéricos, `visible_when`, `-p` desde `busName`, `download(url, dest, cb)` con cache propia en el directorio de datos del plugin.
+- **L10** T2: `noctalia plugins lint media-player` exigió `max_height` con `height = "content"` y `translations/en.json`; corregido. Queda solo "entry 'widget'/'panel' points at a missing file" (T3/T4) y avisos de ajustes sin leer. `noctalia.pluginDataDir()` y `noctalia.fileExists(path)` verificados en la doc runtime-api.
+- **L8** Spikes de rotación (riesgo 1) y fuente del panel (riesgo 8) se hacen en T5 con el plugin real: requieren el widget en la barra y el panel abierto.

@@ -1,0 +1,104 @@
+id = "local/media-player"
+name = "Media Player"
+version = "1.0.0"
+plugin_api = 52  # 51: mediaPlayer(), fillLabel; 52: rotation/translate/clip on containers
+author = "local"
+license = "MIT"
+dependencies = ["playerctl"]
+tags = ["media", "bar"]
+icon = "music"
+description = "Control the active MPRIS player from a bar widget and a panel."
+
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 360
+height = "content"
+max_height = 640
+
+
+[[widget]]
+id = "widget"
+entry = "widget.luau"
+
+
+[[setting]]
+key = "show_art"
+type = "bool"
+label_key = "settings.show_art.label"
+description_key = "settings.show_art.description"
+default = true
+
+
+[[setting]]
+key = "show_text"
+type = "bool"
+label_key = "settings.show_text.label"
+description_key = "settings.show_text.description"
+default = true
+
+
+[[setting]]
+key = "text_content"
+type = "select"
+label_key = "settings.text_content.label"
+description_key = "settings.text_content.description"
+default = "title_artist"
+options = [
+  { value = "title_artist", label_key = "settings.text_content.options.title_artist" },
+  { value = "title", label_key = "settings.text_content.options.title" },
+  { value = "artist", label_key = "settings.text_content.options.artist" },
+]
+visible_when = { key = "show_text", values = ["true"] }
+
+
+[[setting]]
+key = "marquee"
+type = "select"
+label_key = "settings.marquee.label"
+description_key = "settings.marquee.description"
+default = "always"
+options = [
+  { value = "none", label_key = "settings.marquee.options.none" },
+  { value = "always", label_key = "settings.marquee.options.always" },
+  { value = "on_hover", label_key = "settings.marquee.options.on_hover" },
+]
+
+
+[[setting]]
+key = "marquee_speed"
+type = "int"
+label_key = "settings.marquee_speed.label"
+description_key = "settings.marquee_speed.description"
+default = 30
+min = 5
+max = 200
+
+
+[[setting]]
+key = "max_width"
+type = "int"
+label_key = "settings.max_width.label"
+description_key = "settings.max_width.description"
+default = 220
+min = 40
+max = 800
+
+
+[[setting]]
+key = "vertical_length"
+type = "int"
+label_key = "settings.vertical_length.label"
+description_key = "settings.vertical_length.description"
+default = 150
+min = 40
+max = 800
+
+
+[[setting]]
+key = "hide_when_paused"
+type = "bool"
+label_key = "settings.hide_when_paused.label"
+description_key = "settings.hide_when_paused.description"
+default = false

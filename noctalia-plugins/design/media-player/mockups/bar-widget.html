@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mockup — Widget de barra</title>
+<style>
+  :root { --bar: #1a1520; --primary: #dcb7ff; --dim: #6f6478; --on-surface: #e8dfec; --surface-variant: #2a2431; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #120f16; color: var(--on-surface); font-family: ui-monospace, "JetBrains Mono", monospace;
+         padding: 32px; display: flex; gap: 48px; align-items: flex-start; flex-wrap: wrap; }
+  .label { color: #b7aabd; font-size: 12px; margin-bottom: 10px; max-width: 300px; line-height: 1.4; }
+  .note { color: var(--dim); font-size: 12px; }
+
+  /* Texto de un solo color: hereda el color del widget (on_surface) */
+  .fill { display: inline-block; white-space: nowrap; font-size: 14px;
+          color: var(--on-surface); }
+
+  /* Marquee: pausa, desplaza hasta mostrar el final, pausa y vuelve al inicio */
+  @keyframes marq { 0%, 15% { transform: translateX(0); } 50%, 65% { transform: translateX(calc(var(--w) - 100%)); } 100% { transform: translateX(0); } }
+  .clip { overflow: hidden; width: var(--w); }
+  .clip .fill:not(.marq) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+  .marq { animation: marq 9s ease-in-out infinite; }
+
+  .art { width: 24px; height: 24px; border-radius: 50%; flex: none;
+         background: radial-gradient(circle at 35% 30%, #8a7a5c, #2d2418 70%); }
+  .hbar { background: var(--bar); border-radius: 999px; padding: 8px 14px; display: flex; align-items: center; gap: 10px; width: max-content; }
+  .hbar.only-art { padding: 8px; }
+
+  .vbar { background: var(--bar); border-radius: 999px; width: 40px; padding: 10px 0; display: flex;
+          flex-direction: column-reverse; align-items: center; gap: 10px; } /* la carátula queda junto al inicio del texto (abajo) */
+  /* Rotación -90° (se lee de abajo hacia arriba): la caja rotada fija el layout; el texto solo se pinta girado */
+  .vtext { position: relative; width: 24px; height: var(--w); }
+  .vtext .rot { position: absolute; left: 50%; top: 50%; width: var(--w); height: 24px; display: flex; align-items: center;
+                transform: translate(-50%, -50%) rotate(-90deg); }
+  .vbar.only-art { padding: 8px 0; }
+</style>
+</head>
+<body>
+
+<section>
+  <div class="label">Artboard 1 — Horizontal (S7)<br>Cabe completo: sin desplazamiento.</div>
+  <div class="hbar"><div class="art"></div>
+    <div class="clip" style="--w:230px"><span class="fill" >Easier to Run — Linkin Park</span></div></div>
+</section>
+
+<section>
+  <div class="label">Artboard 2 — Horizontal, texto largo con marquee (S15)</div>
+  <div class="hbar"><div class="art"></div>
+    <div class="clip" style="--w:180px"><span class="fill marq" style="--w:180px">Nothing Else Matters (Remastered 2021) — Metallica</span></div></div>
+</section>
+
+<section>
+  <div class="label">Artboard 3 — Vertical, texto rotado -90° (de abajo hacia arriba), recortado con … al alto máximo (S8)</div>
+  <div class="vbar"><div class="art"></div>
+    <div class="vtext" style="--w:150px"><div class="rot"><div class="clip" style="--w:150px"><span class="fill" >Easier to Run — Linkin Park</span></div></div></div></div>
+</section>
+
+<section>
+  <div class="label">Artboard 4 — Vertical, texto largo con marquee (S15)<br><span class="note">el texto se lee de abajo hacia arriba; en el marquee se desliza hacia abajo, como en horizontal se desliza hacia la izquierda</span></div>
+  <div class="vbar"><div class="art"></div>
+    <div class="vtext" style="--w:150px"><div class="rot"><div class="clip" style="--w:150px"><span class="fill marq" style="--w:150px">Nothing Else Matters (Remastered 2021) — Metallica</span></div></div></div></div>
+</section>
+
+<section>
+  <div class="label">Artboard 5 — Solo carátula, texto oculto (S16)<br>Horizontal y vertical</div>
+  <div style="display:flex; gap:24px; align-items:flex-start">
+    <div class="hbar only-art"><div class="art"></div></div>
+    <div class="vbar only-art"><div class="art"></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="label">Artboard 6 — Solo texto, sin carátula (S16)</div>
+  <div class="hbar"><div class="clip" style="--w:180px"><span class="fill" >Easier to Run</span></div></div>
+</section>
+
+<section>
+  <div class="label">Artboard 7 — Sin audio (S11)<br><span class="note">El widget desaparece de la barra y vuelve cuando se detecta un reproductor.</span></div>
+  <div style="width:300px;height:36px;border:1px dashed var(--surface-variant);border-radius:999px"></div>
+</section>
+
+</body>
+</html>
