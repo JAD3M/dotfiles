@@ -14,8 +14,6 @@
   "settings.font_size.description": "Font size in pixels. 0: the bar's size.",
   "settings.art_size.label": "Cover size",
   "settings.art_size.description": "Cover size in pixels.",
-  "settings.rotate_album_art.label": "Rotate album art",
-  "settings.rotate_album_art.description": "Spin the album art while media is playing.",
   "settings.circular_album_art.label": "Circular album art",
   "settings.circular_album_art.description": "Draw the album art as a full circle instead of using the bar capsule radius.",
   "settings.title_scroll.label": "Title scrolling",
