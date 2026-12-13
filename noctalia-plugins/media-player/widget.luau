@@ -11,12 +11,17 @@ local art = require("./lib/art.luau")
 
 local PANEL_ID = "local/media-player:panel"
 
-local ART_SIZE = 20 -- logical px; circular (radius = half)
+local DEFAULT_ART_SIZE = 20 -- logical px; circular (radius = half)
 local GAP = 6
 -- There is no text measuring API: the shell font is monospace, so the text size is
--- estimated as characters x CHAR_W. LINE_H is the height of the rotated text row.
-local CHAR_W = 8
-local LINE_H = 20
+-- estimated as characters x char width. With the bar's own font size (font_size = 0)
+-- the estimate is DEFAULT_CHAR_W x DEFAULT_LINE_H; with an explicit font_size both
+-- scale with it (CHAR_W_RATIO / LINE_H_RATIO derive from the same default look at ~13 px).
+-- The line height is the height of the rotated text row.
+local DEFAULT_CHAR_W = 8
+local DEFAULT_LINE_H = 20
+local CHAR_W_RATIO = 0.6
+local LINE_H_RATIO = 1.5
 local PAUSE_MS = 1500 -- marquee pause at both ends
 local IDLE_INTERVAL = 1000
 local SCROLL_INTERVAL = 50
@@ -51,6 +56,16 @@ local function cfgString(key, default)
 	return default
 end
 
+-- Cover size in px, text size (nil = bar default) and the text metrics for it.
+local function metrics()
+	local artSize = math.floor(cfgNumber("art_size", DEFAULT_ART_SIZE))
+	local fontSize = math.floor(cfgNumber("font_size", 0))
+	if fontSize <= 0 then
+		return artSize, nil, DEFAULT_CHAR_W, DEFAULT_LINE_H
+	end
+	return artSize, fontSize, fontSize * CHAR_W_RATIO, math.max(artSize, math.ceil(fontSize * LINE_H_RATIO))
+end
+
 local function setInterval(ms)
 	if ms ~= interval then
 		interval = ms
@@ -73,20 +88,20 @@ local function marqueeOffset(overflow, speed)
 	return overflow * (1 - (t - 2 * PAUSE_MS - travel) / travel)
 end
 
-local function artNode(player)
+local function artNode(player, artSize)
 	local path = art.resolve(player.artUrl, function()
 		refresh()
 	end)
 	if path ~= nil then
 		return ui.image({
 			path = path,
-			width = ART_SIZE,
-			height = ART_SIZE,
-			radius = ART_SIZE / 2,
+			width = artSize,
+			height = artSize,
+			radius = artSize / 2,
 			fit = "cover",
 		})
 	end
-	return ui.glyph({ name = "music", size = ART_SIZE - 4 })
+	return ui.glyph({ name = "music", size = artSize - 4 })
 end
 
 local function onHover(state)
@@ -104,6 +119,7 @@ refresh = function()
 	barWidget.setVisible(true)
 
 	local vertical = barWidget.isVertical()
+	local artSize, fontSize, charW, lineH = metrics()
 	local showArt = cfgBool("show_art", true)
 	local showText = cfgBool("show_text", true)
 	local text = showText and format.trackLabel(player, cfgString("text_content", "title_artist")) or ""
@@ -115,7 +131,7 @@ refresh = function()
 
 	if showText then
 		local limit = vertical and cfgNumber("vertical_length", 150) or cfgNumber("max_width", 220)
-		local textW = (utf8.len(text) or #text) * CHAR_W
+		local textW = (utf8.len(text) or #text) * charW
 		local slot = math.min(textW, limit)
 		local overflow = textW - slot
 		local mode = cfgString("marquee", "always")
@@ -133,16 +149,18 @@ refresh = function()
 			label = ui.label({
 				text = text,
 				width = textW,
+				fontSize = fontSize,
+				maxLines = 1,
 				translateX = -marqueeOffset(overflow, math.max(1, cfgNumber("marquee_speed", 30))),
 			})
 		else
 			marqueeKey = nil
-			label = ui.label({ text = text, maxWidth = slot })
+			label = ui.label({ text = text, maxWidth = slot, fontSize = fontSize, maxLines = 1 })
 		end
 
 		if vertical then
 			textNode = ui.column({ height = slot, align = "center", justify = "center" }, {
-				ui.row({ width = slot, height = LINE_H, clip = true, align = "center", rotation = -90 }, { label }),
+				ui.row({ width = slot, height = lineH, clip = true, align = "center", rotation = -90 }, { label }),
 			})
 		else
 			textNode = ui.row({ width = slot, clip = true, align = "center" }, { label })
@@ -153,10 +171,10 @@ refresh = function()
 
 	local artSlot = nil
 	if showArt then
-		artSlot = artNode(player)
+		artSlot = artNode(player, artSize)
 	elseif not showText then
 		-- Art and text both hidden: a music glyph keeps the widget from being empty (S16).
-		artSlot = ui.glyph({ name = "music", size = ART_SIZE - 4 })
+		artSlot = ui.glyph({ name = "music", size = artSize - 4 })
 	end
 
 	if vertical then

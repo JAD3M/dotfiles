@@ -36,6 +36,13 @@ Los `S#` citan textualmente `architecture.md`.
 - **S19** Ajustes `[[setting]]` exactamente como la tabla "Ajustes" de `architecture.md`: `show_art`, `show_text`, `text_content`, `marquee`, `marquee_speed`, `max_width`, `vertical_length`, `hide_when_paused`, con sus tipos y defectos.
 - **S20** Id `local/media-player` · `plugin_api = 51` *(corregido a 52 por L6/L9)* · dependencias: `playerctl`. Pasa `noctalia plugins lint`.
 
+**Pulido (L12)**
+
+- **S21** "al momento de dar pause [...] cambia el icono ahi mismo": el panel refleja cambios de estado (play/pausa, pista, tiempos, aleatorio/repetir) sin cerrarlo y volver a abrirlo.
+- **S22** El texto del widget nunca hace "salto de linea" al pausar o pasar de canción: siempre una sola línea (horizontal y vertical).
+- **S23** El panel "sale como pegado y bonito como si fuera parte de la barra", no "separado y como si fuera una ventana". Regla para todos los plugins de barra en `PLUGINS.md`.
+- **S24** "Agrega configuraciones para modificar el tamaño de la caratula el texto y el plugin en si si es mas ancho o mas corto o reducir el tamaño".
+
 ## Tasks
 
 | ID | Specs | Ruta | Estado | Commit |
@@ -45,6 +52,9 @@ Los `S#` citan textualmente `architecture.md`.
 | T3 | S1–S6, S12–S14, S17 (panel) | worker A (paralelo con T4): `panel.luau` | hecho (lint ok; vivo: L11) | ver L11 |
 | T4 | S7, S8, S10, S11, S15, S16, S17 (widget) | worker B (paralelo con T3): `widget.luau` | hecho (lint ok; vivo: L11) | ver L11 |
 | T5 | S1–S20 | inline: lint + validación en vivo por `S#` con capturas de pantalla; el humano confirma lo visual | pendiente | — |
+| T6 | S23 | inline: `[[panel]] placement = "attached"`, `position = "auto"`, `open_near_click`, `[widget.actions] left = "panel-toggle local/media-player:panel"` (patrón de `jrohland/claudecode`); regla en `PLUGINS.md` | hecho (lint ok; vivo pendiente) | — |
+| T7 | S21 | worker C (paralelo con T8): `panel.luau` se actualiza en vivo | pendiente | — |
+| T8 | S22, S24 | worker D (paralelo con T7): `widget.luau` una sola línea + ajustes de tamaño (`plugin.toml` settings, `translations/*.json`) | pendiente | — |
 
 Checks: no hay runner de Luau instalado (`luau`/`lune` ausentes), así que test-first no aplica; la verificación es `noctalia plugins lint media-player` más validación en vivo por `S#` (habilitar con `noctalia msg plugins`, capturas con la herramienta de pantalla).
 Entrega: pronóstico ~700 líneas autoradas (> 400): estrategia `ask-on-risk`; se decide recién cuando el humano pida publicar. Commits solo de `design/media-player/`, `odd/tasks/media-player.md` y `media-player/` (L3).
@@ -61,4 +71,10 @@ Entrega: pronóstico ~700 líneas autoradas (> 400): estrategia `ask-on-risk`; s
 - **L9** Decisiones del humano: `surface_variant` → "surface_container (Recommended)"; colores de slider → "Slider nativo del tema" (sin props de color en `ui.slider`); si la rotación -90° falla en el spike → "Parar y rediseñar" (frenar T4 vertical y volver al agente de diseño). Correcciones técnicas del orquestador sobre el diseño: `plugin_api = 52`, `int` en ajustes numéricos, `visible_when`, `-p` desde `busName`, `download(url, dest, cb)` con cache propia en el directorio de datos del plugin.
 - **L10** T2: `noctalia plugins lint media-player` exigió `max_height` con `height = "content"` y `translations/en.json`; corregido. Queda solo "entry 'widget'/'panel' points at a missing file" (T3/T4) y avisos de ajustes sin leer. `noctalia.pluginDataDir()` y `noctalia.fileExists(path)` verificados en la doc runtime-api.
 - **L11** T5 en vivo (barra vertical a la derecha, HDMI-A-1; la disposición real vive en `~/.local/state/noctalia/settings.toml`, no en `config.toml`): widget agregado como `[widget.media_player_local] type = "local/media-player:widget"` al inicio de `end` (backup `/tmp/noctalia-settings.toml.bak-media-player`; `config.toml` restaurado desde `/tmp/noctalia-config.toml.bak-media-player`). Observado con capturas: S8 ok (texto rotado -90° de abajo hacia arriba, carátula abajo, recorte correcto: riesgo 1 resuelto); S15 ok (pausa, desliza hacia abajo hasta "Linkin Park", pausa, vuelve desplazándose); S16 parcial (carátula + texto `title_artist`); S1, S2, S4 (45% = spotify 0.451), S5 ok en el panel; S13 ok (resaltado en Lista e icono repeat-once en Pista); riesgo 8 ok (la fuente del panel coincide con la del shell). S10 clic izquierdo: el log muestra `panel manager: opened "local/media-player:panel"` a las 06:57:15 sin comando del orquestador. Pendiente de confirmación del humano: S3 (arrastre), S4 (mover volumen), S6/S11 (sin reproductor), S10 clic derecho, S12 (aleatorio resaltado), S14 (Firefox deshabilita aleatorio/repetir), S16 resto de ajustes, S17 (cambio de tema).
+- **L12** (humano, 2026-12-13): "okey como base esta bien ahora solo falta pulirlo y bastante...
+1. el plugin no actualiza el estilo de por ejemplo al momento de dar pause no cambia el icono ahi mismo. tengo que salir de el plugin y volver a presionarlo para notar que cambio.
+2. el texto falla al momento de pausar o pasar de cancion este como que hace un salto de linea
+3. esto es tema de diseño y de hecho hay que anotarlo en plugins... todos los plugins que sean de la barra tienen que salir como este plugin de ejemplo: [...] no se si notas que se nota que sale como pegado y bonito como si fuera parte de la barra. investiga como los plugins se despliegan con la barra. aqui te muestro como se muestra nuestro plugin [...] separado y como si fuera una ventana...
+4. Agrega configuraciones para modificar el tamaño de la caratula el texto y el plugin en si si es mas ancho o mas corto o reducir el tamaño"
+(Capturas: texto vertical partido en dos líneas "Faint — Linkin / Park" y "mejor / configuración de"; panel de ejemplo pegado a la barra vertical; nuestro panel flotando separado.)
 - **L8** Spikes de rotación (riesgo 1) y fuente del panel (riesgo 8) se hacen en T5 con el plugin real: requieren el widget en la barra y el panel abierto.

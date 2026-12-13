@@ -1,5 +1,6 @@
 -- Media player panel: track info, progress, transport, shuffle/repeat and volume
--- of the shell's active MPRIS player. Polls once per second while open.
+-- of the shell's active MPRIS player. update() runs once per second while open
+-- (panel.setWantsSecondTicks); a panel only gets ticks when it asks for them.
 
 local format = require("./lib/format.luau")
 local control = require("./lib/control.luau")
@@ -17,11 +18,19 @@ local loop: string? = nil -- "None" | "Playlist" | "Track", nil = unsupported
 local seekValue: number? = nil -- slider position (ms) while dragging or just seeked
 local seekHoldTicks = 0 -- updates to keep showing seekValue after a seek
 local dragging = false
+local pendingStatus: string? = nil -- status expected after the user's play/pause click
+local pendingTicks = 0 -- updates to keep showing pendingStatus if the player is slow
 
 local render
 
 local function keyOf(p): string
-	return (p.busName or "") .. "|" .. (p.trackId or "") .. "|" .. (p.title or "")
+	-- Title only identifies the track when there is no trackId; browsers change
+	-- the title of the same track and that must not reset volume/shuffle/loop.
+	local id = p.trackId
+	if id == nil or id == "" then
+		id = "title:" .. (p.title or "")
+	end
+	return (p.busName or "") .. "|" .. id
 end
 
 -- Same player and track as when the read was started? Drops stale async answers.
@@ -76,7 +85,11 @@ local function sync()
 		trackKey = ""
 		volume, shuffle, loop = nil, nil, nil
 		seekValue, dragging = nil, false
+		pendingStatus = nil
 		return
+	end
+	if pendingStatus ~= nil and player.status == pendingStatus then
+		pendingStatus = nil
 	end
 	local key = keyOf(player)
 	if key ~= trackKey then
@@ -117,7 +130,16 @@ end
 
 local function onPrevious() control.previous() end
 local function onNext() control.next() end
-local function onToggle() control.toggle() end
+-- Shows the expected status right away; the next snapshot confirms or corrects it.
+local function onToggle()
+	if player ~= nil then
+		local playing = (pendingStatus or player.status) == "Playing"
+		pendingStatus = playing and "Paused" or "Playing"
+		pendingTicks = 2
+	end
+	control.toggle()
+	render()
+end
 
 local function onShuffle()
 	if player == nil then return end
@@ -165,7 +187,7 @@ end
 
 render = function()
 	local has = player ~= nil
-	local playing = has and player.status == "Playing"
+	local playing = has and (pendingStatus or player.status) == "Playing"
 	local lengthMs = has and player.lengthMs or 0
 	local positionMs = has and player.positionMs or 0
 	local shownMs = seekValue or positionMs
@@ -301,7 +323,9 @@ function onOpen(context)
 	isOpen = true
 	trackKey = ""
 	seekValue, dragging, seekHoldTicks = nil, false, 0
+	pendingStatus, pendingTicks = nil, 0
 	noctalia.setUpdateInterval(POLL_MS)
+	panel.setWantsSecondTicks(true)
 	sync()
 	render()
 end
@@ -314,6 +338,12 @@ function update()
 		seekHoldTicks -= 1
 		if seekHoldTicks <= 0 then
 			seekValue = nil
+		end
+	end
+	if pendingStatus ~= nil then
+		pendingTicks -= 1
+		if pendingTicks <= 0 then
+			pendingStatus = nil
 		end
 	end
 	render()
