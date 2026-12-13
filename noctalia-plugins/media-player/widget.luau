@@ -124,7 +124,7 @@ local function onHover(state)
 end
 
 -- Builds the widget tree from the model computed by refresh(). Only the marquee
--- offset and the art rotation depend on the time, so the animation ticks call this
+-- offset depends on the time, so the animation ticks call this
 -- alone and skip the player/config/art lookups.
 local function build(m, now)
 	local children = {}
