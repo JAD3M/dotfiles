@@ -14,8 +14,6 @@
   "settings.font_size.description": "Tamaño de la letra en píxeles. 0: el de la barra.",
   "settings.art_size.label": "Tamaño de la carátula",
   "settings.art_size.description": "Tamaño de la carátula multimedia en píxeles.",
-  "settings.rotate_album_art.label": "Rotar la portada del álbum",
-  "settings.rotate_album_art.description": "Girar la portada del álbum mientras se reproduce el contenido multimedia.",
   "settings.circular_album_art.label": "Carátula circular",
   "settings.circular_album_art.description": "Dibuja la carátula como un círculo completo en lugar de usar el radio de la cápsula de la barra.",
   "settings.title_scroll.label": "Desplazamiento del título",

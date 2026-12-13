@@ -79,14 +79,6 @@ entry = "widget.luau"
   visible_when = { key = "show_art", values = ["true"] }
 
   [[widget.setting]]
-  key = "rotate_album_art"
-  type = "bool"
-  label_key = "settings.rotate_album_art.label"
-  description_key = "settings.rotate_album_art.description"
-  default = false
-  visible_when = { key = "show_art", values = ["true"] }
-
-  [[widget.setting]]
   key = "circular_album_art"
   type = "bool"
   label_key = "settings.circular_album_art.label"

@@ -3,7 +3,7 @@
 -- with marquee for text that does not fit. Hidden without an active player.
 --
 -- The bar widget has no frame tick: update() runs every second, and every 16 ms
--- only while a marquee scrolls or the art spins (noctalia.setUpdateInterval).
+-- only while a marquee scrolls (noctalia.setUpdateInterval).
 
 local format = require("./lib/format.luau")
 local control = require("./lib/control.luau")
@@ -25,10 +25,9 @@ local CHAR_W_RATIO = 0.6
 local LINE_H_RATIO = 1.5
 local PAUSE_MS = 1500 -- marquee pause at both ends
 local IDLE_INTERVAL = 1000
-local FRAME_INTERVAL = 16 -- marquee / art rotation tick (the API clamps below 16 ms)
+local FRAME_INTERVAL = 16 -- marquee tick (the API clamps below 16 ms)
 local FULL_REFRESH_MS = 250 -- animation ticks re-read player, config and art this often
 local DEFAULT_MAX_LENGTH = 140 -- whole widget; what the bar section shows without clipping (measured)
-local SPIN_DEG_PER_S = 60
 local VOLUME_STEP = 5 -- percent per wheel notch
 local VOLUME_CACHE_MS = 1500 -- reuse the last volume we set while a scroll burst runs
 local SQUARE_FALLBACK = 0.25 -- rounded-square radius / art size when the bar has no explicit capsule radius
@@ -167,7 +166,6 @@ local function build(m, now)
 			height = m.artSize,
 			radius = m.artRadius,
 			fit = "cover",
-			rotation = m.spin and (now * SPIN_DEG_PER_S / 1000) % 360 or 0,
 		})
 	elseif m.showArt or m.text == nil then
 		-- No cover yet, or art and text both hidden: a music glyph keeps the widget from being empty (S16).
@@ -220,7 +218,6 @@ refresh = function()
 		fontSize = fontSize,
 		lineH = lineH,
 		scrolling = false,
-		spin = false,
 	}
 
 	if showText then
@@ -260,14 +257,13 @@ refresh = function()
 		if path ~= nil then
 			m.artPath = path
 			m.artRadius = cfgBool("circular_album_art", true) and artSize / 2 or coverRadius(artSize)
-			m.spin = cfgBool("rotate_album_art", false) and player.status == "Playing"
 		end
 	end
 
 	model = m
 	lastFull = noctalia.nowMs()
 	barWidget.render(build(m, lastFull))
-	setInterval((m.scrolling or m.spin) and FRAME_INTERVAL or IDLE_INTERVAL)
+	setInterval(m.scrolling and FRAME_INTERVAL or IDLE_INTERVAL)
 end
 
 function update()
