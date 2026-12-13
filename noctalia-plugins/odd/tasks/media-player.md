@@ -33,7 +33,7 @@ Los `S#` citan textualmente `architecture.md`.
 
 - **S17** cambiar el tema, el modo claro/oscuro o el fondo de pantalla del shell cambia los colores del panel y del widget sin recargar el plugin.
 - **S18** "No hay textos de estado vacío. Textos de UI (clave → es): `panel.title` → `Ahora sonando`, `panel.volume` → `Volumen`." Todo texto visible va en `translations/es.json` con clave (`design/system.md`).
-- **S19** Ajustes `[[setting]]` exactamente como la tabla "Ajustes" de `architecture.md`: `show_art`, `show_text`, `text_content`, `marquee`, `marquee_speed`, `max_width`, `vertical_length`, `hide_when_paused`, con sus tipos y defectos.
+- **S19** Ajustes `[[setting]]` exactamente como la tabla "Ajustes" de `architecture.md`: `show_art`, `show_text`, `text_content`, `marquee`, `marquee_speed`, `max_width`, `vertical_length`, `hide_when_paused`, con sus tipos y defectos. *(Reemplazado por S26 (L14): los ajustes del widget están en `[[widget.setting]]` con las claves del widget nativo `media`; `marquee`→`title_scroll`, `max_width`+`vertical_length`→`max_length`, `hide_when_paused`→`hide_when_idle`; nuevos `min_length`, `rotate_album_art`, `circular_album_art`, `hide_when_no_media`, `art_size`, `font_size`. "Habilitar scroll" (`enable_scroll`) lo agrega el shell solo, como muestra la primera captura de L14.)*
 - **S20** Id `local/media-player` · `plugin_api = 51` *(corregido a 52 por L6/L9)* · dependencias: `playerctl`. Pasa `noctalia plugins lint`.
 
 **Pulido (L12)**

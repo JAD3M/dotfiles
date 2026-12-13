@@ -166,8 +166,10 @@ local function onSeekChange(value)
 	-- The slider also fires onChange right after render() sets its value, with
 	-- no drag and no onDragEnd; treating that as a drag froze the time. The
 	-- value rendered is already snapped to the step, so that echo equals
-	-- renderedSeek exactly, while any real move (even one step) differs.
-	if not dragging and math.abs(v - renderedSeek) < 1 then return end
+	-- renderedSeek, while any real move (even one step) differs by a full step.
+	-- Half a step of tolerance covers the off-grid track end (lengthMs is not
+	-- a whole number of steps), where the slider may snap the echo.
+	if not dragging and math.abs(v - renderedSeek) <= SEEK_STEP_MS / 2 then return end
 	dragging = true
 	seekValue = v
 	render()
