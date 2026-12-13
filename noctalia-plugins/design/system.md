@@ -7,7 +7,7 @@ Reglas visuales compartidas por todos los plugins. El plugin real **no** hardcod
 | Uso | Rol de Noctalia |
 | --- | --- |
 | Fondo de panel | `surface` |
-| Tarjeta / pista de slider | `surface_variant` |
+| Chip, carátula vacía, separador | `surface_container` (`surface_variant` está retirado desde el nivel 43) |
 | Acento (título, relleno del slider, botón activo) | `primary` |
 | Acento alterno (anillo visualizador) | `secondary` |
 | Texto sobre acento | `on_primary` |
@@ -25,7 +25,7 @@ Los plugins siguen el tema del shell sin código extra si cumplen estas reglas:
 5. **Widget de barra**: `ui.label` y `ui.glyph` sin `color` heredan el color del widget; solo se fija `color` para el acento (`"primary"`).
 6. Los mockups usan hex aproximados de un tema morado oscuro solo para dibujar; no son valores del plugin.
 
-Roles usados por `media-player` (existen en la paleta de 28 roles): `surface`, `surface_variant`, `primary`, `secondary`, `on_primary`, `on_surface`, `on_surface_variant`.
+Roles usados por `media-player` (existen en la paleta de 28 roles): `surface`, `surface_container`, `primary`, `on_primary`, `on_surface`, `on_surface_variant`.
 
 ## Tipografía
 

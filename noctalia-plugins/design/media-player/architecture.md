@@ -2,9 +2,9 @@
 
 Plugin con dos piezas: un **panel** nuevo (volumen, posición, aleatorio y repetir) y un **widget de barra** de texto que se adapta a barra horizontal y vertical, con marquee para textos largos.
 
-- Id: `local/media-player` · `plugin_api = 51` · dependencias: `playerctl`.
+- Id: `local/media-player` · `plugin_api = 52` (rotación, `translate` y `clip` en contenedores lo exigen) · dependencias: `playerctl`.
 - Base: el reproductor nativo de Noctalia (pestaña Medios). Referencia visual: `mockups/panel.html` y `mockups/bar-widget.html`.
-- Estado del diseño: **aprobado por el humano (2026-12-13)**, pendiente de handoff al orquestador.
+- Estado: este documento es el diseño objetivo. La v1 ya está implementada y mergeada (`odd/tasks/media-player.md`); lo pendiente es **S27** (la v1 hizo el panel en una columna de 360 px, centrada, en vez del layout ancho) y **S28**, diferido.
 
 ## Specs (criterios de aceptación)
 
@@ -13,18 +13,20 @@ Plugin con dos piezas: un **panel** nuevo (volumen, posición, aleatorio y repet
 - **S1** El panel muestra título, artista y álbum de la pista activa, carátula circular y el nombre del reproductor (p. ej. `Spotify`, `Firefox`).
 - **S2** Muestra la posición actual y la duración en formato `m:ss` (p. ej. `1:07` y `3:24`), avanzando una vez por segundo mientras `status = "Playing"`.
 - **S3** Mover el slider de progreso salta a ese punto de la canción al soltar.
-- **S4** Tiene un slider de volumen 0–100 con el porcentaje al lado (p. ej. `40%`), que controla el volumen del reproductor activo.
+- **S4** Fila de volumen: icono de altavoz, slider 0–100 y el porcentaje al final (p. ej. `40%`); controla el volumen del reproductor activo. El texto `Volumen` (`panel.volume`) va como tooltip del icono, no como etiqueta visible.
 - **S5** Fila de controles, de izquierda a derecha: repetir, anterior, play/pausa, siguiente, aleatorio. Anterior, play/pausa y siguiente actúan sobre el reproductor activo; el icono de play/pausa refleja `status`.
 - **S12** El botón aleatorio alterna el modo aleatorio y se ve resaltado (`selected`) cuando está activo.
 - **S13** El botón repetir cicla `Ninguno → Lista → Pista → Ninguno`; resaltado con icono de repetir en Lista y con icono de repetir-una en Pista.
 - **S14** Funciona con cualquier reproductor MPRIS (apps de música, navegadores, etc.). Aleatorio y repetir se habilitan solo si el reproductor los soporta; si no, quedan deshabilitados.
+- **S27 (pendiente en v1)** El panel sigue `mockups/panel.html` y la sección "Layout del panel": tarjeta ancha de **580 px**, carátula circular a la **izquierda** y, a su derecha, título, artista, álbum y la fila de controles **alineados a la izquierda**.
+- **S28 (diferido a v2, no implementado)** Anillo de 56 barras radiales animado alrededor de la carátula (ver "Anillo visualizador"). No entra mientras animar desde Luau cueste CPU (ver Marquee y riesgo 9).
 - **S6** Sin reproductor activo el panel no muestra ningún texto, tampoco el título `Ahora sonando`: solo carátula vacía y controles deshabilitados. El título aparece cuando hay reproductor.
 
 **Widget de barra**
 
 - **S7** Horizontal: carátula circular pequeña y `Título — Artista` en una línea.
-- **S8** Vertical: el mismo texto **rotado -90°**, leído de abajo hacia arriba, con la carátula **abajo**, junto al inicio del texto (igual que en horizontal va a la izquierda); recortado con `…` al alto máximo (`vertical_length`).
-- **S15** Si el texto no cabe, se desplaza (marquee) en ambas orientaciones: pausa de 1,5 s al inicio, avanza hasta mostrar el final, pausa de 1,5 s y vuelve al inicio. En vertical el texto se lee de abajo hacia arriba y el marquee lo desliza hacia abajo, igual que en horizontal se desliza hacia la izquierda. Modo configurable: `none`, `always` u `on_hover`.
+- **S8** Vertical: el mismo texto **rotado -90°**, leído de abajo hacia arriba, con la carátula **abajo**, junto al inicio del texto (igual que en horizontal va a la izquierda); recortado con `…` al largo máximo (`max_length`).
+- **S15** Si el texto no cabe, se desplaza (marquee) en ambas orientaciones: pausa de 1,5 s al inicio, avanza hasta mostrar el final, pausa de 1,5 s y vuelve al inicio. En vertical el texto se lee de abajo hacia arriba y el marquee lo desliza hacia abajo, igual que en horizontal se desliza hacia la izquierda. Ajuste `title_scroll`: `none`, `always` u `on_hover`.
 - **S16** Se puede ocultar la carátula, el texto o elegir qué texto se muestra (ver Ajustes). Con el texto oculto queda solo la carátula; si carátula y texto están ocultos se muestra un icono de música para que el widget no quede vacío.
 - **S10** Clic izquierdo abre/cierra el panel; clic derecho alterna play/pausa.
 - **S11** Sin reproductor activo (o en `Stopped`) el widget **desaparece** de la barra y vuelve a aparecer cuando hay un reproductor. No muestra ningún texto de "sin reproducción".
@@ -35,10 +37,11 @@ No hay textos de estado vacío. Textos de UI (clave → es): `panel.title` → `
 
 | Pieza | Entrada | Qué hace |
 | --- | --- | --- |
-| `panel` | `[[panel]]` `panel.luau` | UI completa (S1–S6, S12–S14). Sondea el reproductor cada segundo mientras está abierto. |
+| `panel` | `[[panel]]` `panel.luau` | UI completa (S1–S6, S12–S14, S27). Sondea el reproductor cada segundo mientras está abierto. |
 | `widget` | `[[widget]]` `widget.luau` | Texto en barra (S7, S8, S10, S11, S15, S16). |
 | `lib/format.luau` | módulo compartido | `formatTime(ms)` → `m:ss`; `joinArtists(t)`; `trackLabel(player, content)`. |
 | `lib/control.luau` | módulo compartido | Único lugar que ejecuta comandos de control (ver tabla siguiente). |
+| `lib/visualizer.luau` | módulo del panel | Genera las 56 barras del anillo y calcula su altura según el modo (S28). |
 | `lib/art.luau` | módulo compartido | Descarga y cachea la carátula; devuelve ruta local para `ui.image`. |
 
 `panel` y `widget` son **independientes** salvo por `lib/`: se pueden construir en paralelo una vez escrito `lib/`.
@@ -47,13 +50,14 @@ No hay textos de estado vacío. Textos de UI (clave → es): `panel.title` → `
 
 | Necesidad | Fuente | Nota |
 | --- | --- | --- |
-| Pista, estado, posición, duración, carátula | `noctalia.mediaPlayer()` | Solo lectura. `positionMs` avanza solo entre actualizaciones. |
+| Pista, estado, posición, duración, carátula | `noctalia.mediaPlayer()` | Solo lectura. `positionMs` avanza solo entre actualizaciones. `<bus>` = `busName` sin el prefijo `org.mpris.MediaPlayer2.`; `playerctl -p` no acepta `identity`. |
 | Anterior / siguiente / play-pausa | `noctalia msg media previous\|next\|toggle` | Vía `noctalia.runAsync` (array de argumentos). |
 | Fijar volumen | `noctalia msg media volume-set <0-100>` | Volumen del **reproductor activo**, no del sistema. |
-| Leer volumen | `playerctl -p <identidad> volume` | `mediaPlayer()` **no incluye volumen**. Se lee al abrir el panel y tras cada cambio; devuelve 0–1. |
-| Leer aleatorio / repetir | `playerctl -p <identidad> shuffle` / `loop` | `On`/`Off` y `None`/`Playlist`/`Track`. Se lee al abrir el panel, al cambiar `trackId` y tras cada clic; no cada segundo. Verificado en Spotify. |
-| Cambiar aleatorio / repetir | `playerctl -p <identidad> shuffle Toggle` / `loop <modo>` | Si el reproductor no lo soporta, el comando falla y el botón queda deshabilitado (S14). |
-| Saltar a posición | `playerctl -p <identidad> position <segundos>` | No hay `seek` en `noctalia msg`. |
+| Leer volumen | `playerctl -p <bus> volume` | `mediaPlayer()` **no incluye volumen**. Se lee al abrir el panel y tras cada cambio; devuelve 0–1. |
+| Leer aleatorio / repetir | `playerctl -p <bus> shuffle` / `loop` | `On`/`Off` y `None`/`Playlist`/`Track`. Se lee al abrir el panel, al cambiar `trackId` y tras cada clic; no cada segundo. Verificado en Spotify. |
+| Cambiar aleatorio / repetir | `playerctl -p <bus> shuffle Toggle` / `loop <modo>` | Si el reproductor no lo soporta, el comando falla y el botón queda deshabilitado (S14). |
+| Saltar a posición | `playerctl -p <bus> position <segundos>` | No hay `seek` en `noctalia msg`. |
+| Espectro de audio (modo `audio`) | `cava` con salida ASCII cruda vía `noctalia.runStream(cmd, onLine)` | Los plugins **no tienen API de espectro**; hace falta `cava` instalado. Se inicia al abrir el panel y se detiene al cerrarlo. Sin `cava`, el anillo cae a modo `decorative`. |
 | Carátula | `artUrl` → `noctalia.download(url, cache, cb)` | `ui.image` solo carga archivos locales; si `artUrl` es `file://` se usa directo. |
 
 ## Colores y tema
@@ -62,9 +66,10 @@ Hereda el tema del shell por completo (ver `design/system.md`, "Adaptación al t
 
 | Elemento | Rol |
 | --- | --- |
+| Barras del anillo, alternadas | `primary` y `secondary` |
 | Fondo del panel | `surface` |
-| Pista del slider y botones secundarios activos | `surface_variant` |
-| Relleno de slider, título, botón play | `primary` |
+| Chip del reproductor, carátula vacía, separador | `surface_container` (`surface_variant` está retirado desde el nivel 43) |
+| Slider (estilo nativo del tema, sin props de color), título, botón play | `primary` |
 | Icono sobre el botón play | `on_primary` |
 | Artista, iconos de control | `on_surface` |
 | Álbum, tiempos | `on_surface_variant` |
@@ -72,47 +77,88 @@ Hereda el tema del shell por completo (ver `design/system.md`, "Adaptación al t
 
 Aceptación: **S17** cambiar el tema, el modo claro/oscuro o el fondo de pantalla del shell cambia los colores del panel y del widget sin recargar el plugin.
 
+## Layout del panel
+
+Referencia: `mockups/panel.html`, artboard 1. Medidas en px lógicos.
+
+- `[[panel]]`: `width = 580`, `height = "content"`, sigue `placement = "attached"` (S23). Fondo `surface`, padding 20, separación 16 entre bloques.
+- **Encabezado** (solo con reproductor): título `Ahora sonando` a la izquierda, chip con el nombre del reproductor a la derecha.
+- **Bloque principal**: fila con la carátula a la izquierda y una columna a la derecha, centrada verticalmente y con todo **alineado a la izquierda**.
+  - Carátula: círculo de 132, borde sólido de 2 en `primary` (el borde punteado no es posible). Vacío: círculo `surface_container`.
+  - Columna: título (18, negrita, `primary`), artista (14, `on_surface`), álbum (12, `on_surface_variant`), y 14 más abajo la fila de controles (separación 10, alineada a la izquierda): repetir, anterior, play/pausa (48), siguiente, aleatorio.
+- **Progreso**: tiempo actual (ancho 40), slider que ocupa el resto, duración (ancho 40).
+- Separador.
+- **Volumen**: icono de altavoz, slider, porcentaje (ancho 40). Ver S4.
+- Sin reproductor: sin encabezado, sin tiempos ni porcentaje, carátula vacía, controles y sliders deshabilitados.
+
 ## Comportamiento por orientación
 
 `barWidget.isVertical()` decide el contenedor:
 
-- Horizontal: `ui.row` con carátula y `ui.label` de una línea con `maxWidth` (`max_width`).
-- Vertical: `ui.column` con un `ui.box` de tamaño fijo arriba (ancho = grosor de la barra, alto = `vertical_length`) que contiene el `ui.label` con `rotation = -90`, y debajo la carátula, junto al inicio del texto. La rotación **solo pinta, no cambia el layout**, por eso el tamaño lo fija el contenedor.
+- Horizontal: `ui.row` con carátula y `ui.label` de una línea con `maxWidth`.
+- Vertical: `ui.column` con un `ui.box` de tamaño fijo arriba (ancho = grosor de la barra, alto = `max_length`) que contiene el `ui.label` con `rotation = -90`, y debajo la carátula, junto al inicio del texto. La rotación **solo pinta, no cambia el layout**, por eso el tamaño lo fija el contenedor.
+
+## Anillo visualizador (panel) — diferido a v2 (S28)
+
+> La v1 quitó incluso la rotación de la carátula porque re-renderizar desde Luau en cada frame subió ~10 puntos de CPU (Log L16 del orquestador). Un anillo de 56 barras animado por frame es más caro. Solo vuelve si Noctalia ofrece animación declarativa o si el costo medido es aceptable.
+
+- Son 56 `ui.box` finos colocados alrededor de la carátula. Cada barra usa `rotation` (ángulo), `translateY` (radio) y `scaleY` (altura): estas props **solo pintan y no recalculan el layout**, así que animarlas en cada frame es barato.
+- El panel sí tiene `onFrameTick` (`panel.setNeedsFrameTick(true)`), que se activa solo con el panel abierto y `status = "Playing"`. Todo el anillo gira lento y se detiene en pausa.
+- Modo `decorative`: la altura sale de una función del tiempo; **no reacciona al audio** (es honesto decirlo en los ajustes).
+- Modo `audio`: la altura sale de las 56 bandas de `cava`, suavizadas entre frames.
+- Solo en el panel: el widget de barra no tiene `onFrameTick`.
 
 ## Marquee
 
 El widget de barra **no tiene `onFrameTick`**: solo `update()` con `noctalia.setUpdateInterval(ms)` (mínimo 16 ms). Diseño:
 
-- Intervalo normal 1000 ms. Solo mientras hay texto que desplazar, el estado `status = "Playing"` y el modo lo permite, sube a ~50 ms; al terminar o pausar vuelve a 1000 ms.
-- El desplazamiento se aplica con `translateX` (horizontal) o `translateY` (vertical) sobre el texto dentro de un contenedor con `clip`.
-- Para saber si el texto no cabe se estima el ancho (`caracteres × ancho de carácter`); la fuente del shell es monoespaciada. Ver riesgo 6.
+- Intervalo normal 1000 ms. Mientras hay texto que desplazar, `status = "Playing"` y el modo lo permite, baja a 16 ms (el mínimo permitido; es lo implementado en v1); al terminar o pausar vuelve a 1000 ms. **Pendiente de medir:** a 16 ms `noctalia` ronda el 40 % de CPU reproduciendo, y 50 ms es la alternativa a probar (riesgo 6). Hasta decidirlo, no dar 16 ms por valor definitivo.
+- El desplazamiento se aplica con `translateX` sobre el texto dentro de un contenedor con `clip`; en vertical ese contenedor está rotado -90°, así que el mismo `translateX` desliza el texto hacia abajo.
+- Para saber si el texto no cabe se estima el ancho (`caracteres × ancho de carácter`); la fuente del shell es monoespaciada y mide 8 px por carácter con el tamaño por defecto (con `font_size` fijo se escala, ≈0,6 × el tamaño). Es una estimación, no una medida.
 
-## Ajustes (`[[setting]]`)
+## Ajustes (`[[widget.setting]]`)
+
+Implementados como los del widget nativo `media` (L14 del orquestador). Todos viven en el diálogo del widget.
 
 | Clave | Tipo | Defecto | Descripción |
 | --- | --- | --- | --- |
-| `show_art` | bool | true | Muestra la carátula circular en la barra. |
+| `show_art` | bool | true | Muestra la carátula en la barra. |
 | `show_text` | bool | true | Muestra el texto. Apagado: solo carátula. |
-| `text_content` | select | `title_artist` | `title_artist` (`Título — Artista`), `title` o `artist`. Visible si `show_text`. |
-| `marquee` | select | `always` | `none`, `always` o `on_hover`. |
-| `marquee_speed` | número | 30 | Píxeles por segundo. |
-| `max_width` | número | 220 | Ancho máximo del texto en barra horizontal. |
-| `vertical_length` | número | 150 | Alto del texto rotado en barra vertical. |
-| `hide_when_paused` | bool | false | Oculta también el widget con el reproductor en pausa. |
+| `text_content` | select | `title_artist` | `title_artist`, `title` o `artist`. |
+| `font_size` | int | 0 | Tamaño del texto; 0 = el de la barra. |
+| `art_size` | int | 20 | Tamaño de la carátula (12–48). |
+| `circular_album_art` | bool | true | Carátula circular o con el radio de la barra. |
+| `title_scroll` | select | `always` | `none`, `always` u `on_hover`. |
+| `marquee_speed` | int | 30 | Píxeles por segundo. |
+| `min_length` / `max_length` | int | 80 / 140 | Largo mínimo y máximo del widget entero. |
+| `hide_when_no_media` | bool | true | Oculta el widget sin reproductor. |
+| `hide_when_idle` | bool | false | Oculta también en pausa. |
+
+Nombres que cambiaron respecto al primer diseño: `marquee` → `title_scroll`; `max_width` y `vertical_length` → `max_length` (más `min_length`); `hide_when_paused` → `hide_when_idle`; `marquee_speed` sigue igual.
+
+Además: la rueda sobre el widget sube y baja el volumen del reproductor 5 % por paso (el shell agrega `enable_scroll`). Diferido a v2: `visualizer`.
 
 ## Fuera de alcance (v1)
 
 - Selector de dispositivo de salida y columna de apps (aparecen en la referencia visual).
 - Cambio de reproductor (`next-player`).
 - Filtrar solo apps de música (se descartó: el plugin acepta cualquier reproductor).
+- Rotar la carátula (se quitó por CPU, L16) y el anillo visualizador (S28).
 
-## Riesgos y puntos a probar antes de construir
+## Riesgos
 
-1. **Rotación en barra vertical** — la dirección ya está decidida (`rotation = -90`, se lee de abajo hacia arriba) y el mockup mostró que el contenedor rotado debe tener tamaño propio. Falta confirmar **en Noctalia** con un spike que `ui.label` rotado dentro de ese contenedor se ve bien y que `clip` recorta bien el texto rotado, incluidos `…` y marquee.
-2. **`plugin_api`** — `mediaPlayer()` exige 51; el plugin declara 51 (`PLUGINS.md` ya admite el mínimo por plugin).
-3. **Anillo punteado de la carátula del panel** — la referencia lo tiene; no hay prop de borde punteado. Si no se puede, queda un anillo sólido fino (`ui.box` con `border`).
-4. **Volumen** — confirmar que `volume-set` y `playerctl volume` hablan del mismo volumen en Spotify y Firefox.
-5. **Seek con el slider** — usar `onDragEnd` (no `onChange`) para no lanzar un `playerctl` por cada píxel.
-6. **Marquee en la barra** — sin frame tick, una animación a ~20 fps depende de `update()` y de re-renderizar el widget; medir el consumo de CPU y bajar el intervalo si hace falta. Sin API para medir texto, la detección de "no cabe" es una estimación.
-7. **Qué reproductor es el activo** — el plugin lee el reproductor activo del shell y no puede elegir otro; si un navegador desplaza a Spotify como activo, se mostrará el navegador.
-8. **Fuente del panel** — en el widget de barra la documentación confirma que el texto hereda `font_family`, `font_weight` y la escala de la barra; en el panel no dice qué fuente usa. No se fija `fontFamily` en ninguna parte. Probar con el panel abierto que la fuente coincide con la del resto del shell y, si no, decidir con el humano antes de fijarla.
+**Resueltos en la v1**
+
+1. Rotación en barra vertical: se ve bien y `clip` recorta bien (L11).
+2. `plugin_api`: 52.
+3. Anillo punteado: no es posible; borde sólido.
+4. Volumen: `volume-set` y `playerctl volume` son el mismo volumen del reproductor, escala 0–100 y 0–1 (L7).
+5. Seek: `onDragEnd` y arrastres cortos resueltos (S25).
+8. Fuente del panel: coincide con la del shell (L11).
+
+**Abiertos**
+
+6. **CPU del marquee** — con el intervalo de 16 ms `noctalia` ronda el 40 % de CPU reproduciendo (L16 del orquestador). Medir con 50 ms y decidir con el humano si se cambia el intervalo. La detección de "no cabe" sigue siendo una estimación (8 px por carácter).
+7. **Qué reproductor es el activo** — el plugin lee el activo del shell; si un navegador desplaza a Spotify, se muestra el navegador.
+9. **Animaciones desde Luau** — cualquier animación por frame (anillo, rotación de carátula) cuesta CPU porque re-renderiza el árbol. Bloquea S28.
+10. **Layout del panel** — comprobar que la tarjeta ancha de 580 px queda bien pegada a la barra (S23) en barra lateral y en barra horizontal.

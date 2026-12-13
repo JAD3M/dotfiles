@@ -5,8 +5,8 @@
 <title>Mockup — Panel del reproductor</title>
 <style>
   :root {
-    --surface: #1d1823; --surface-variant: #2a2431; --primary: #dcb7ff;
-    --on-primary: #3b0a5c; --on-surface: #e8dfec; --on-variant: #b7aabd;
+    --surface: #1d1823; --surface-container: #2a2431; --primary: #dcb7ff;
+    --secondary: #c9b3f0; --on-primary: #3b0a5c; --on-surface: #e8dfec; --on-variant: #b7aabd;
   }
   * { box-sizing: border-box; margin: 0; }
   body { background: #120f16; color: var(--on-surface); font-family: ui-monospace, "JetBrains Mono", monospace;
@@ -14,24 +14,24 @@
   .board-label { color: var(--on-variant); font-size: 12px; margin-bottom: 8px; }
   .panel { width: 580px; background: var(--surface); border-radius: 16px; padding: 20px; display: grid; gap: 16px; }
   .head { display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
-  .chip { font-size: 12px; font-weight: normal; color: var(--on-variant); background: var(--surface-variant);
+  .chip { font-size: 12px; font-weight: normal; color: var(--on-variant); background: var(--surface-container);
           padding: 4px 10px; border-radius: 999px; }
   .main { display: grid; grid-template-columns: 132px 1fr; gap: 20px; align-items: center; }
-  .cover { width: 132px; height: 132px; border-radius: 50%; outline: 2px dotted var(--primary); outline-offset: 5px;
+  .cover { width: 132px; height: 132px; border-radius: 50%; border: 2px solid var(--primary);
            background: radial-gradient(circle at 35% 30%, #8a7a5c, #2d2418 70%); }
   .title { color: var(--primary); font-size: 18px; font-weight: bold; }
   .artist { font-size: 14px; margin-top: 4px; }
   .album { font-size: 12px; color: var(--on-variant); margin-top: 2px; }
   .controls { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
   .btn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--on-surface); }
-  .btn.on { background: var(--surface-variant); color: var(--primary); }
+  .btn.on { background: var(--surface-container); color: var(--primary); }
   .btn.main-btn { width: 48px; height: 48px; background: var(--primary); color: var(--on-primary); }
   .row { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--on-variant); }
-  .slider { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-variant); position: relative; }
+  .slider { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-container); position: relative; }
   .slider i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--primary); }
   .slider b { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%;
               background: var(--primary); transform: translate(-50%, -50%); }
-  .sep { height: 1px; background: var(--surface-variant); }
+  .sep { height: 1px; background: var(--surface-container); }
   .vol-pct { width: 36px; text-align: right; }
   .disabled { opacity: .4; }
   .empty-title { color: var(--on-variant); font-size: 18px; font-weight: bold; }
@@ -41,7 +41,7 @@
 <body>
 
 <section>
-  <div class="board-label">Artboard 1 — Reproduciendo (S1–S5, S12–S13): repetir y aleatorio activos</div>
+  <div class="board-label">Artboard 1 — Reproduciendo (S1–S5, S12–S13, S27): tarjeta de 580 px, carátula a la izquierda con borde sólido de 2 px</div>
   <div class="panel">
     <div class="head"><span>Ahora sonando</span><span class="chip">Spotify</span></div>
     <div class="main">
@@ -70,11 +70,11 @@
 </section>
 
 <section>
-  <div class="board-label">Artboard 2 — Panel sin reproductor (S6): sin ningún texto, ni siquiera el título; controles deshabilitados</div>
+  <div class="board-label">Artboard 2 — Panel sin reproductor (S6): sin ningún texto, ni tiempos ni porcentaje; controles deshabilitados</div>
   <div class="panel">
     
     <div class="main">
-      <div class="cover" style="background:var(--surface-variant); outline-color: var(--surface-variant)"></div>
+      <div class="cover" style="background:var(--surface-container); border-color:var(--surface-container)"></div>
       <div>
         
         <div class="controls disabled">
@@ -86,11 +86,11 @@
         </div>
       </div>
     </div>
-    <div class="row disabled"><span>0:00</span><div class="slider"><b style="left:0"></b></div><span>0:00</span></div>
+    <div class="row disabled"><div class="slider"><b style="left:0"></b></div></div>
     <div class="sep"></div>
     <div class="row disabled">
       <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/></svg>
-      <div class="slider"><b style="left:0"></b></div><span class="vol-pct">0%</span>
+      <div class="slider"><b style="left:0"></b></div>
     </div>
   </div>
 </section>
