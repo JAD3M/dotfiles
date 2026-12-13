@@ -22,5 +22,9 @@
   "settings.vertical_length.label": "Vertical length",
   "settings.vertical_length.description": "Height of the rotated text in a vertical bar.",
   "settings.hide_when_paused.label": "Hide when paused",
-  "settings.hide_when_paused.description": "Also hides the widget while the player is paused."
+  "settings.hide_when_paused.description": "Also hides the widget while the player is paused.",
+  "settings.art_size.label": "Cover size",
+  "settings.art_size.description": "Cover diameter in pixels.",
+  "settings.font_size.label": "Text size",
+  "settings.font_size.description": "Font size in pixels. 0: the bar's size."
 }

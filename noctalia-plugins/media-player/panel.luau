@@ -1,5 +1,6 @@
 -- Media player panel: track info, progress, transport, shuffle/repeat and volume
--- of the shell's active MPRIS player. Polls once per second while open.
+-- of the shell's active MPRIS player. update() runs once per second while open
+-- (panel.setWantsSecondTicks); a panel only gets ticks when it asks for them.
 
 local format = require("./lib/format.luau")
 local control = require("./lib/control.luau")
@@ -7,6 +8,7 @@ local art = require("./lib/art.luau")
 
 local ART_SIZE = 140
 local POLL_MS = 1000
+local SEEK_STEP_MS = 1000
 
 local isOpen = false
 local player = nil -- latest noctalia.mediaPlayer() snapshot, nil without player
@@ -17,11 +19,20 @@ local loop: string? = nil -- "None" | "Playlist" | "Track", nil = unsupported
 local seekValue: number? = nil -- slider position (ms) while dragging or just seeked
 local seekHoldTicks = 0 -- updates to keep showing seekValue after a seek
 local dragging = false
+local renderedSeek = 0 -- value last given to the seek slider (ms)
+local pendingStatus: string? = nil -- status expected after the user's play/pause click
+local pendingTicks = 0 -- updates to keep showing pendingStatus if the player is slow
 
 local render
 
 local function keyOf(p): string
-	return (p.busName or "") .. "|" .. (p.trackId or "") .. "|" .. (p.title or "")
+	-- Title only identifies the track when there is no trackId; browsers change
+	-- the title of the same track and that must not reset volume/shuffle/loop.
+	local id = p.trackId
+	if id == nil or id == "" then
+		id = "title:" .. (p.title or "")
+	end
+	return (p.busName or "") .. "|" .. id
 end
 
 -- Same player and track as when the read was started? Drops stale async answers.
@@ -76,7 +87,11 @@ local function sync()
 		trackKey = ""
 		volume, shuffle, loop = nil, nil, nil
 		seekValue, dragging = nil, false
+		pendingStatus = nil
 		return
+	end
+	if pendingStatus ~= nil and player.status == pendingStatus then
+		pendingStatus = nil
 	end
 	local key = keyOf(player)
 	if key ~= trackKey then
@@ -117,7 +132,16 @@ end
 
 local function onPrevious() control.previous() end
 local function onNext() control.next() end
-local function onToggle() control.toggle() end
+-- Shows the expected status right away; the next snapshot confirms or corrects it.
+local function onToggle()
+	if player ~= nil then
+		local playing = (pendingStatus or player.status) == "Playing"
+		pendingStatus = playing and "Paused" or "Playing"
+		pendingTicks = 2
+	end
+	control.toggle()
+	render()
+end
 
 local function onShuffle()
 	if player == nil then return end
@@ -137,8 +161,14 @@ local function onLoop()
 end
 
 local function onSeekChange(value)
+	local v = tonumber(value)
+	if v == nil then return end
+	-- The slider also fires onChange when render() sets its value (snapped to
+	-- step), with no drag and no onDragEnd; treating that as a drag froze the
+	-- time. Only a value away from the rendered one starts a drag.
+	if not dragging and math.abs(v - renderedSeek) <= SEEK_STEP_MS then return end
 	dragging = true
-	seekValue = tonumber(value)
+	seekValue = v
 	render()
 end
 
@@ -165,7 +195,7 @@ end
 
 render = function()
 	local has = player ~= nil
-	local playing = has and player.status == "Playing"
+	local playing = has and (pendingStatus or player.status) == "Playing"
 	local lengthMs = has and player.lengthMs or 0
 	local positionMs = has and player.positionMs or 0
 	local shownMs = seekValue or positionMs
@@ -253,12 +283,13 @@ render = function()
 	if has then
 		table.insert(progress, ui.label({ key = "pos", text = format.formatTime(shownMs), fontSize = 12, color = "on_surface_variant", width = 40 }))
 	end
+	renderedSeek = math.min(shownMs, lengthMs > 0 and lengthMs or 1)
 	table.insert(progress, ui.slider({
 		key = "seek",
 		min = 0,
 		max = lengthMs > 0 and lengthMs or 1,
-		step = 1000,
-		value = math.min(shownMs, lengthMs > 0 and lengthMs or 1),
+		step = SEEK_STEP_MS,
+		value = renderedSeek,
 		controlSize = "sm",
 		enabled = has and lengthMs > 0,
 		flexGrow = 1,
@@ -301,7 +332,9 @@ function onOpen(context)
 	isOpen = true
 	trackKey = ""
 	seekValue, dragging, seekHoldTicks = nil, false, 0
+	pendingStatus, pendingTicks = nil, 0
 	noctalia.setUpdateInterval(POLL_MS)
+	panel.setWantsSecondTicks(true)
 	sync()
 	render()
 end
@@ -316,9 +349,16 @@ function update()
 			seekValue = nil
 		end
 	end
+	if pendingStatus ~= nil then
+		pendingTicks -= 1
+		if pendingTicks <= 0 then
+			pendingStatus = nil
+		end
+	end
 	render()
 end
 
 function onClose()
 	isOpen = false
+	panel.setWantsSecondTicks(false)
 end

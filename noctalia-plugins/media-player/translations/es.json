@@ -22,5 +22,9 @@
   "settings.vertical_length.label": "Alto en vertical",
   "settings.vertical_length.description": "Alto del texto rotado en barra vertical.",
   "settings.hide_when_paused.label": "Ocultar en pausa",
-  "settings.hide_when_paused.description": "Oculta también el widget con el reproductor en pausa."
+  "settings.hide_when_paused.description": "Oculta también el widget con el reproductor en pausa.",
+  "settings.art_size.label": "Tamaño de la carátula",
+  "settings.art_size.description": "Diámetro de la carátula en píxeles.",
+  "settings.font_size.label": "Tamaño del texto",
+  "settings.font_size.description": "Tamaño de la letra en píxeles. 0: el de la barra."
 }

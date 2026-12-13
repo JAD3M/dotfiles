@@ -16,11 +16,20 @@ entry = "panel.luau"
 width = 360
 height = "content"
 max_height = 640
+# Attached to the bar widget that opened it, like a built-in bar panel (S23).
+placement = "attached"
+position = "auto"
+open_near_click = true
+dismiss_on_outside_click = true
 
 
 [[widget]]
 id = "widget"
 entry = "widget.luau"
+
+  # Opening through the shell action lets it anchor the panel to the click (S23).
+  [widget.actions]
+  left = "panel-toggle local/media-player:panel"
 
 
 [[setting]]
@@ -102,3 +111,25 @@ type = "bool"
 label_key = "settings.hide_when_paused.label"
 description_key = "settings.hide_when_paused.description"
 default = false
+
+
+[[setting]]
+key = "art_size"
+type = "int"
+label_key = "settings.art_size.label"
+description_key = "settings.art_size.description"
+default = 20
+min = 12
+max = 48
+visible_when = { key = "show_art", values = ["true"] }
+
+
+[[setting]]
+key = "font_size"
+type = "int"
+label_key = "settings.font_size.label"
+description_key = "settings.font_size.description"
+default = 0
+min = 0
+max = 32
+visible_when = { key = "show_text", values = ["true"] }
