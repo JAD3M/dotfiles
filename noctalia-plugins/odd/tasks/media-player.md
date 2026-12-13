@@ -42,6 +42,8 @@ Los `S#` citan textualmente `architecture.md`.
 - **S22** El texto del widget nunca hace "salto de linea" al pausar o pasar de canción: siempre una sola línea (horizontal y vertical).
 - **S23** El panel "sale como pegado y bonito como si fuera parte de la barra", no "separado y como si fuera una ventana". Regla para todos los plugins de barra en `PLUGINS.md`.
 - **S24** "Agrega configuraciones para modificar el tamaño de la caratula el texto y el plugin en si si es mas ancho o mas corto o reducir el tamaño".
+- **S25** Un arrastre corto del slider de progreso (1 s o menos) también salta a ese punto al soltar.
+- **S26** El widget ofrece los ajustes del widget nativo de medios de las capturas de L14 (scroll, rotar portada, carátula circular, longitud mínima y máxima, tamaño de carátula, desplazamiento del título, ocultar sin medios, ocultar inactivo), implementados como los implementa ese widget.
 
 ## Tasks
 
@@ -57,6 +59,8 @@ Los `S#` citan textualmente `architecture.md`.
 | T8 | S22, S24 | worker D (paralelo con T7): `widget.luau` una sola línea + ajustes de tamaño (`plugin.toml` settings, `translations/*.json`) | hecho (una línea vista en vivo) | d7eeef8 |
 | T9 | S2, S3, S21 | worker E (paralelo con T10): la barra de tiempo del panel avanza sin congelarse | hecho (log + capturas 2:44→2:53) | ver commit fix(noctalia): unfreeze |
 | T10 | S15, S22 | worker F (paralelo con T9): el widget desplaza el texto completo en vez de cortarlo con `…` | hecho (14 capturas: llega a "Linkin Park" sin `…`) | ver commit fix(noctalia): unfreeze |
+| T11 | S25 | worker G: arrastre corto del slider también salta (eco ajustado al paso) | hecho (log: ecos ignorados, tiempo avanza; arrastre real lo confirma el humano) | ver commit feat(noctalia): native media |
+| T12 | S26 | worker H: ajustes del widget como el nativo `media`, en `[[widget.setting]]`; `onScroll` = volumen ±5 % | hecho (lint ok; widget renderiza; rotación/scroll/radio no vistos en vivo) | ver commit feat(noctalia): native media |
 
 Checks: no hay runner de Luau instalado (`luau`/`lune` ausentes), así que test-first no aplica; la verificación es `noctalia plugins lint media-player` más validación en vivo por `S#` (habilitar con `noctalia msg plugins`, capturas con la herramienta de pantalla).
 Entrega: pronóstico ~700 líneas autoradas (> 400): estrategia `ask-on-risk`; se decide recién cuando el humano pida publicar. Commits solo de `design/media-player/`, `odd/tasks/media-player.md` y `media-player/` (L3).
@@ -80,4 +84,5 @@ Entrega: pronóstico ~700 líneas autoradas (> 400): estrategia `ask-on-risk`; s
 4. Agrega configuraciones para modificar el tamaño de la caratula el texto y el plugin en si si es mas ancho o mas corto o reducir el tamaño"
 (Capturas: texto vertical partido en dos líneas "Faint — Linkin / Park" y "mejor / configuración de"; panel de ejemplo pegado a la barra vertical; nuestro panel flotando separado.)
 - **L13** (humano): "1. la barra de el tiempo sigue congelada. logro ver que se mueve un segundo pero despues se queda congelada. 2. [...] veo que esta cortando los nombres de las canciones y bandas. se supone que la funcion de desplazamiento que agregamos es para poder solucionar eso de evitar cortar los nombres." (Capturas: panel en `0:08` mientras Spotify va por `0:25`; widget vertical `jure.09 — Linki…` cortado con `…` y sin desplazarse.)
+- **L14** (humano): "hay que arreglar ese detalle de arrastre corto por que si se nota algo. 1. [...] agrega estas configuraciones: [...] busca como las implementa el plugin de repdroductor de musica de "multimedia" ese plugin okey?" (Capturas del diálogo de ajustes del widget nativo de medios: "Habilitar scroll — Permitir acciones de desplazamiento con la rueda del ratón y el panel táctil en este widget"; "Rotar la portada del álbum — Girar la portada circular del álbum mientras se reproduce el contenido multimedia"; "Circular Album Art — Draw the album artwork as a full circle instead of using the bar capsule radius"; "Longitud mínima — Longitud mínima del widget en píxeles" (80); "Longitud máxima — Longitud máxima del widget en píxeles" (220); "Tamaño de la carátula — Tamaño de la carátula multimedia en píxeles" (36); "Desplazamiento del título — Cuándo debe desplazarse el título del widget" (Al pasar el cursor); "Ocultar cuando no haya medios — Ocultar el widget de medios cuando no haya ningún reproductor MPRIS activo"; "Ocultar cuando está inactivo — Ocultar el widget mientras el reproductor MPRIS activo está en pausa o detenido".)
 - **L8** Spikes de rotación (riesgo 1) y fuente del panel (riesgo 8) se hacen en T5 con el plugin real: requieren el widget en la barra y el panel abierto.

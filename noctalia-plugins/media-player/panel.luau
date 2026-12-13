@@ -163,10 +163,11 @@ end
 local function onSeekChange(value)
 	local v = tonumber(value)
 	if v == nil then return end
-	-- The slider also fires onChange when render() sets its value (snapped to
-	-- step), with no drag and no onDragEnd; treating that as a drag froze the
-	-- time. Only a value away from the rendered one starts a drag.
-	if not dragging and math.abs(v - renderedSeek) <= SEEK_STEP_MS then return end
+	-- The slider also fires onChange right after render() sets its value, with
+	-- no drag and no onDragEnd; treating that as a drag froze the time. The
+	-- value rendered is already snapped to the step, so that echo equals
+	-- renderedSeek exactly, while any real move (even one step) differs.
+	if not dragging and math.abs(v - renderedSeek) < 1 then return end
 	dragging = true
 	seekValue = v
 	render()
@@ -283,11 +284,13 @@ render = function()
 	if has then
 		table.insert(progress, ui.label({ key = "pos", text = format.formatTime(shownMs), fontSize = 12, color = "on_surface_variant", width = 40 }))
 	end
-	renderedSeek = math.min(shownMs, lengthMs > 0 and lengthMs or 1)
+	-- Snapped to the slider step so its echo equals this value (see onSeekChange).
+	local maxMs = lengthMs > 0 and lengthMs or 1
+	renderedSeek = math.min(math.floor(shownMs / SEEK_STEP_MS + 0.5) * SEEK_STEP_MS, maxMs)
 	table.insert(progress, ui.slider({
 		key = "seek",
 		min = 0,
-		max = lengthMs > 0 and lengthMs or 1,
+		max = maxMs,
 		step = SEEK_STEP_MS,
 		value = renderedSeek,
 		controlSize = "sm",
