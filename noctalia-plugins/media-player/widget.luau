@@ -2,8 +2,8 @@
 -- Bar widget: album art + "Title — Artist", horizontal or vertical (rotated -90°),
 -- with marquee for text that does not fit. Hidden without an active player.
 --
--- The bar widget has no frame tick: update() runs every second, and every ~50 ms
--- only while a marquee is scrolling (noctalia.setUpdateInterval).
+-- The bar widget has no frame tick: update() runs every second, and every 16 ms
+-- only while a marquee scrolls or the art spins (noctalia.setUpdateInterval).
 
 local format = require("./lib/format.luau")
 local control = require("./lib/control.luau")
@@ -25,8 +25,9 @@ local CHAR_W_RATIO = 0.6
 local LINE_H_RATIO = 1.5
 local PAUSE_MS = 1500 -- marquee pause at both ends
 local IDLE_INTERVAL = 1000
-local SCROLL_INTERVAL = 50
-local SPIN_INTERVAL = 100 -- album art rotation tick (cheaper than the marquee's)
+local FRAME_INTERVAL = 16 -- marquee / art rotation tick (the API clamps below 16 ms)
+local FULL_REFRESH_MS = 250 -- animation ticks re-read player, config and art this often
+local DEFAULT_MAX_LENGTH = 140 -- whole widget; what the bar section shows without clipping (measured)
 local SPIN_DEG_PER_S = 60
 local VOLUME_STEP = 5 -- percent per wheel notch
 local VOLUME_CACHE_MS = 1500 -- reuse the last volume we set while a scroll burst runs
@@ -37,6 +38,8 @@ local interval = IDLE_INTERVAL
 local marqueeKey = nil -- text the current marquee cycle belongs to
 local marqueeStart = 0
 local refresh
+local model = nil -- what the last refresh() decided to draw; animation ticks redraw it
+local lastFull = 0
 local capsuleRadius = nil -- explicit bar capsule radius, resolved once (false = automatic)
 local volumeGuess = nil
 local volumeGuessAt = 0
@@ -103,9 +106,9 @@ end
 
 -- Horizontal scroll offset (px) at the current moment of the marquee cycle:
 -- pause, scroll to the end, pause, scroll back.
-local function marqueeOffset(overflow, speed)
+local function marqueeOffset(overflow, speed, now)
 	local travel = overflow / speed * 1000
-	local t = (noctalia.nowMs() - marqueeStart) % (2 * PAUSE_MS + 2 * travel)
+	local t = (now - marqueeStart) % (2 * PAUSE_MS + 2 * travel)
 	if t < PAUSE_MS then
 		return 0
 	elseif t < PAUSE_MS + travel then
@@ -116,31 +119,76 @@ local function marqueeOffset(overflow, speed)
 	return overflow * (1 - (t - 2 * PAUSE_MS - travel) / travel)
 end
 
--- Returns the node and whether it is spinning (needs the fast tick).
-local function artNode(player, artSize)
-	local path = art.resolve(player.artUrl, function()
-		refresh()
-	end)
-	if path ~= nil then
-		local spin = cfgBool("rotate_album_art", false) and player.status == "Playing"
-		return ui.image({
-			path = path,
-			width = artSize,
-			height = artSize,
-			radius = cfgBool("circular_album_art", true) and artSize / 2 or coverRadius(artSize),
-			fit = "cover",
-			rotation = spin and (noctalia.nowMs() * SPIN_DEG_PER_S / 1000) % 360 or 0,
-		}), spin
-	end
-	return ui.glyph({ name = "music", size = artSize - 4 }), false
-end
-
 local function onHover(state)
 	hovered = state == "true"
 	refresh()
 end
 
+-- Builds the widget tree from the model computed by refresh(). Only the marquee
+-- offset and the art rotation depend on the time, so the animation ticks call this
+-- alone and skip the player/config/art lookups.
+local function build(m, now)
+	local children = {}
+	local textNode = nil
+
+	if m.text ~= nil then
+		local label
+		if m.scrolling then
+			-- The label keeps its natural (unshrunk) width: a plain `width = textW` label
+			-- is flex-shrunk to the clipping row and ellipsized ("Linki…"), so it goes in a
+			-- row whose minWidth pins the full text width. The clipping row (rotated when
+			-- vertical) is what the viewer sees, so the same translateX slides the text
+			-- "down" when vertical.
+			label = ui.row({
+				width = m.textW,
+				minWidth = m.textW,
+				translateX = -marqueeOffset(m.overflow, m.speed, now),
+			}, {
+				ui.label({ text = m.text, fontSize = m.fontSize, maxLines = 1 }),
+			})
+		else
+			label = ui.label({ text = m.text, maxWidth = m.slot, fontSize = m.fontSize, maxLines = 1 })
+		end
+
+		if m.vertical then
+			textNode = ui.column({ height = m.slot, align = "center", justify = "center" }, {
+				ui.row({ width = m.slot, height = m.lineH, clip = true, align = "center", rotation = -90 }, { label }),
+			})
+		else
+			textNode = ui.row({ width = m.slot, clip = true, align = "center" }, { label })
+		end
+	end
+
+	local artSlot = nil
+	if m.artPath ~= nil then
+		artSlot = ui.image({
+			path = m.artPath,
+			width = m.artSize,
+			height = m.artSize,
+			radius = m.artRadius,
+			fit = "cover",
+			rotation = m.spin and (now * SPIN_DEG_PER_S / 1000) % 360 or 0,
+		})
+	elseif m.showArt or m.text == nil then
+		-- No cover yet, or art and text both hidden: a music glyph keeps the widget from being empty (S16).
+		artSlot = ui.glyph({ name = "music", size = m.artSize - 4 })
+	end
+
+	if m.vertical then
+		-- Art below the text: the rotated text starts at the bottom.
+		if textNode then table.insert(children, textNode) end
+		if artSlot then
+			table.insert(children, ui.row({ align = "center", justify = "center" }, { artSlot }))
+		end
+		return ui.column({ gap = GAP, onHover = onHover }, children)
+	end
+	if artSlot then table.insert(children, artSlot) end
+	if textNode then table.insert(children, textNode) end
+	return ui.row({ gap = GAP, align = "center", onHover = onHover }, children)
+end
+
 refresh = function()
+	model = nil
 	local player = noctalia.mediaPlayer()
 	local noMedia = player == nil or player.status == "Stopped"
 	local idle = player == nil or player.status ~= "Playing"
@@ -159,88 +207,77 @@ refresh = function()
 		return
 	end
 
-	local vertical = barWidget.isVertical()
 	local artSize, fontSize, charW, lineH = metrics()
 	local showArt = cfgBool("show_art", true)
 	local showText = cfgBool("show_text", true)
 	local text = showText and format.trackLabel(player, cfgString("text_content", "title_artist")) or ""
 	showText = text ~= ""
 
-	local children = {}
-	local scrolling = false
-	local textNode = nil
+	local m = {
+		vertical = barWidget.isVertical(),
+		showArt = showArt,
+		artSize = artSize,
+		fontSize = fontSize,
+		lineH = lineH,
+		scrolling = false,
+		spin = false,
+	}
 
 	if showText then
-		local limit = math.max(1, cfgNumber("max_length", 220))
+		-- max_length / min_length are the whole widget (like the built-in media widget):
+		-- the text slot gets what is left after the art and the gap.
+		local reserved = showArt and (artSize + GAP) or 0
 		local textW = (utf8.len(text) or #text) * charW
-		-- min_length is the whole widget; the text slot gets what the art and gap leave.
-		local minSlot = math.min(limit, cfgNumber("min_length", 80) - (showArt and (artSize + GAP) or 0))
-		local slot = math.max(math.min(textW, limit), minSlot)
+		local maxSlot = math.max(1, cfgNumber("max_length", DEFAULT_MAX_LENGTH) - reserved)
+		local minSlot = math.min(maxSlot, cfgNumber("min_length", 80) - reserved)
+		local slot = math.max(math.min(textW, maxSlot), minSlot)
 		local overflow = math.max(0, textW - slot)
 		local mode = cfgString("title_scroll", "always")
 		local canScroll = overflow > 0 and player.status == "Playing" and (mode == "always" or (mode == "on_hover" and hovered))
 
-		local label
+		m.text = text
+		m.textW = textW
+		m.slot = slot
 		if canScroll then
-			scrolling = true
+			m.scrolling = true
+			m.overflow = overflow
+			m.speed = math.max(1, cfgNumber("marquee_speed", 30))
 			if marqueeKey ~= text then
 				marqueeKey = text
 				marqueeStart = noctalia.nowMs()
 			end
-			-- The label keeps its natural (unshrunk) width: a plain `width = textW` label
-			-- is flex-shrunk to the clipping row and ellipsized ("Linki…"), so it goes in a
-			-- row whose minWidth pins the full text width. The clipping row (rotated when
-			-- vertical) is what the viewer sees, so the same translateX slides the text
-			-- "down" when vertical.
-			label = ui.row({
-				width = textW,
-				minWidth = textW,
-				translateX = -marqueeOffset(overflow, math.max(1, cfgNumber("marquee_speed", 30))),
-			}, {
-				ui.label({ text = text, fontSize = fontSize, maxLines = 1 }),
-			})
 		else
 			marqueeKey = nil
-			label = ui.label({ text = text, maxWidth = slot, fontSize = fontSize, maxLines = 1 })
-		end
-
-		if vertical then
-			textNode = ui.column({ height = slot, align = "center", justify = "center" }, {
-				ui.row({ width = slot, height = lineH, clip = true, align = "center", rotation = -90 }, { label }),
-			})
-		else
-			textNode = ui.row({ width = slot, clip = true, align = "center" }, { label })
 		end
 	else
 		marqueeKey = nil
 	end
 
-	local artSlot = nil
-	local spinning = false
 	if showArt then
-		artSlot, spinning = artNode(player, artSize)
-	elseif not showText then
-		-- Art and text both hidden: a music glyph keeps the widget from being empty (S16).
-		artSlot = ui.glyph({ name = "music", size = artSize - 4 })
-	end
-
-	if vertical then
-		-- Art below the text: the rotated text starts at the bottom.
-		if textNode then table.insert(children, textNode) end
-		if artSlot then
-			table.insert(children, ui.row({ align = "center", justify = "center" }, { artSlot }))
+		local path = art.resolve(player.artUrl, function()
+			refresh()
+		end)
+		if path ~= nil then
+			m.artPath = path
+			m.artRadius = cfgBool("circular_album_art", true) and artSize / 2 or coverRadius(artSize)
+			m.spin = cfgBool("rotate_album_art", false) and player.status == "Playing"
 		end
-		barWidget.render(ui.column({ gap = GAP, onHover = onHover }, children))
-	else
-		if artSlot then table.insert(children, artSlot) end
-		if textNode then table.insert(children, textNode) end
-		barWidget.render(ui.row({ gap = GAP, align = "center", onHover = onHover }, children))
 	end
 
-	setInterval(scrolling and SCROLL_INTERVAL or (spinning and SPIN_INTERVAL or IDLE_INTERVAL))
+	model = m
+	lastFull = noctalia.nowMs()
+	barWidget.render(build(m, lastFull))
+	setInterval((m.scrolling or m.spin) and FRAME_INTERVAL or IDLE_INTERVAL)
 end
 
 function update()
+	-- Animation ticks redraw from the cached model; a full refresh (player, config,
+	-- art) runs at most every FULL_REFRESH_MS, so track changes are still picked up.
+	local now = noctalia.nowMs()
+	if model ~= nil and interval == FRAME_INTERVAL and now - lastFull < FULL_REFRESH_MS then
+		barWidget.render(build(model, now))
+		return
+	end
 	refresh()
 end
 

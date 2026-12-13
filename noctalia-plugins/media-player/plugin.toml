@@ -132,7 +132,7 @@ entry = "widget.luau"
   type = "int"
   label_key = "settings.max_length.label"
   description_key = "settings.max_length.description"
-  default = 220
+  default = 140
   min = 40
   max = 800
   visible_when = { key = "show_text", values = ["true"] }
