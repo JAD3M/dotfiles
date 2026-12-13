@@ -55,6 +55,8 @@ Los `S#` citan textualmente `architecture.md`.
 | T6 | S23 | inline: `[[panel]] placement = "attached"`, `position = "auto"`, `open_near_click`, `[widget.actions] left = "panel-toggle local/media-player:panel"` (patrón de `jrohland/claudecode`); regla en `PLUGINS.md` | hecho (lint ok; vivo pendiente) | — |
 | T7 | S21 | worker C (paralelo con T8): `panel.luau` se actualiza en vivo | hecho (ticks en log) | d7eeef8 |
 | T8 | S22, S24 | worker D (paralelo con T7): `widget.luau` una sola línea + ajustes de tamaño (`plugin.toml` settings, `translations/*.json`) | hecho (una línea vista en vivo) | d7eeef8 |
+| T9 | S2, S3, S21 | worker E (paralelo con T10): la barra de tiempo del panel avanza sin congelarse | hecho (log + capturas 2:44→2:53) | ver commit fix(noctalia): unfreeze |
+| T10 | S15, S22 | worker F (paralelo con T9): el widget desplaza el texto completo en vez de cortarlo con `…` | hecho (14 capturas: llega a "Linkin Park" sin `…`) | ver commit fix(noctalia): unfreeze |
 
 Checks: no hay runner de Luau instalado (`luau`/`lune` ausentes), así que test-first no aplica; la verificación es `noctalia plugins lint media-player` más validación en vivo por `S#` (habilitar con `noctalia msg plugins`, capturas con la herramienta de pantalla).
 Entrega: pronóstico ~700 líneas autoradas (> 400): estrategia `ask-on-risk`; se decide recién cuando el humano pida publicar. Commits solo de `design/media-player/`, `odd/tasks/media-player.md` y `media-player/` (L3).
@@ -77,4 +79,5 @@ Entrega: pronóstico ~700 líneas autoradas (> 400): estrategia `ask-on-risk`; s
 3. esto es tema de diseño y de hecho hay que anotarlo en plugins... todos los plugins que sean de la barra tienen que salir como este plugin de ejemplo: [...] no se si notas que se nota que sale como pegado y bonito como si fuera parte de la barra. investiga como los plugins se despliegan con la barra. aqui te muestro como se muestra nuestro plugin [...] separado y como si fuera una ventana...
 4. Agrega configuraciones para modificar el tamaño de la caratula el texto y el plugin en si si es mas ancho o mas corto o reducir el tamaño"
 (Capturas: texto vertical partido en dos líneas "Faint — Linkin / Park" y "mejor / configuración de"; panel de ejemplo pegado a la barra vertical; nuestro panel flotando separado.)
+- **L13** (humano): "1. la barra de el tiempo sigue congelada. logro ver que se mueve un segundo pero despues se queda congelada. 2. [...] veo que esta cortando los nombres de las canciones y bandas. se supone que la funcion de desplazamiento que agregamos es para poder solucionar eso de evitar cortar los nombres." (Capturas: panel en `0:08` mientras Spotify va por `0:25`; widget vertical `jure.09 — Linki…` cortado con `…` y sin desplazarse.)
 - **L8** Spikes de rotación (riesgo 1) y fuente del panel (riesgo 8) se hacen en T5 con el plugin real: requieren el widget en la barra y el panel abierto.

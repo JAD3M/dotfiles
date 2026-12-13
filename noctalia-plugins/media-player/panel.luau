@@ -8,6 +8,7 @@ local art = require("./lib/art.luau")
 
 local ART_SIZE = 140
 local POLL_MS = 1000
+local SEEK_STEP_MS = 1000
 
 local isOpen = false
 local player = nil -- latest noctalia.mediaPlayer() snapshot, nil without player
@@ -18,6 +19,7 @@ local loop: string? = nil -- "None" | "Playlist" | "Track", nil = unsupported
 local seekValue: number? = nil -- slider position (ms) while dragging or just seeked
 local seekHoldTicks = 0 -- updates to keep showing seekValue after a seek
 local dragging = false
+local renderedSeek = 0 -- value last given to the seek slider (ms)
 local pendingStatus: string? = nil -- status expected after the user's play/pause click
 local pendingTicks = 0 -- updates to keep showing pendingStatus if the player is slow
 
@@ -159,8 +161,14 @@ local function onLoop()
 end
 
 local function onSeekChange(value)
+	local v = tonumber(value)
+	if v == nil then return end
+	-- The slider also fires onChange when render() sets its value (snapped to
+	-- step), with no drag and no onDragEnd; treating that as a drag froze the
+	-- time. Only a value away from the rendered one starts a drag.
+	if not dragging and math.abs(v - renderedSeek) <= SEEK_STEP_MS then return end
 	dragging = true
-	seekValue = tonumber(value)
+	seekValue = v
 	render()
 end
 
@@ -275,12 +283,13 @@ render = function()
 	if has then
 		table.insert(progress, ui.label({ key = "pos", text = format.formatTime(shownMs), fontSize = 12, color = "on_surface_variant", width = 40 }))
 	end
+	renderedSeek = math.min(shownMs, lengthMs > 0 and lengthMs or 1)
 	table.insert(progress, ui.slider({
 		key = "seek",
 		min = 0,
 		max = lengthMs > 0 and lengthMs or 1,
-		step = 1000,
-		value = math.min(shownMs, lengthMs > 0 and lengthMs or 1),
+		step = SEEK_STEP_MS,
+		value = renderedSeek,
 		controlSize = "sm",
 		enabled = has and lengthMs > 0,
 		flexGrow = 1,

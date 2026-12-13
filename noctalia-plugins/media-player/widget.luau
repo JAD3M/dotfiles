@@ -13,7 +13,8 @@ local PANEL_ID = "local/media-player:panel"
 
 local DEFAULT_ART_SIZE = 20 -- logical px; circular (radius = half)
 local GAP = 6
--- There is no text measuring API: the shell font is monospace, so the text size is
+-- There is no text measuring API: the shell font is monospace (Cascadia Code: 8 px
+-- advance measured on screen at the default size), so the text size is
 -- estimated as characters x char width. With the bar's own font size (font_size = 0)
 -- the estimate is DEFAULT_CHAR_W x DEFAULT_LINE_H; with an explicit font_size both
 -- scale with it (CHAR_W_RATIO / LINE_H_RATIO derive from the same default look at ~13 px).
@@ -144,14 +145,17 @@ refresh = function()
 				marqueeKey = text
 				marqueeStart = noctalia.nowMs()
 			end
-			-- Full-width label inside a clipping row; the row (rotated when vertical)
-			-- is what the viewer sees, so the same translateX slides text "down" when vertical.
-			label = ui.label({
-				text = text,
+			-- The label keeps its natural (unshrunk) width: a plain `width = textW` label
+			-- is flex-shrunk to the clipping row and ellipsized ("Linki…"), so it goes in a
+			-- row whose minWidth pins the full text width. The clipping row (rotated when
+			-- vertical) is what the viewer sees, so the same translateX slides the text
+			-- "down" when vertical.
+			label = ui.row({
 				width = textW,
-				fontSize = fontSize,
-				maxLines = 1,
+				minWidth = textW,
 				translateX = -marqueeOffset(overflow, math.max(1, cfgNumber("marquee_speed", 30))),
+			}, {
+				ui.label({ text = text, fontSize = fontSize, maxLines = 1 }),
 			})
 		else
 			marqueeKey = nil
