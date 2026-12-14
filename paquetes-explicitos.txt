@@ -179,7 +179,6 @@ reflector 2023-5
 ripgrep 15.2.0-1
 rsync 3.5.2-3.1
 s-nail 14.9.25-2.1
-satty 0.22.0-1.1
 sddm 0.21.0-8
 sg3_utils 1.49-1.1
 shelly 3.2.1-1

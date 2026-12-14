@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Screenshot without cursor (grim). Copies to the clipboard and shows a
-# notification with an "Edit" action that opens satty.
+# notification with an "Edit" action that opens swash.
 # Usage: screenshot [region|screen]
 set -euo pipefail
 
@@ -29,5 +29,5 @@ action="$(notify-send -a Screenshot -i "$tmp" -A edit=Edit \
     "Screenshot copied" "Saved to the clipboard" || true)"
 
 if [ "$action" = "edit" ]; then
-    satty --filename "$tmp" --copy-command wl-copy --early-exit
+    swash --stdin --name screenshot.png < "$tmp"
 fi
