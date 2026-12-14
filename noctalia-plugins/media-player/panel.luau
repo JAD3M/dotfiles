@@ -318,8 +318,12 @@ end
 
 local function onVolumeChange(value)
 	local v = tonumber(value)
+	-- Like the seek slider, this one fires onChange right after render() sets
+	-- its value; that echo equals the known volume and is not a user move.
 	if v == nil then return end
-	volume = math.clamp(math.floor(v + 0.5), 0, 100)
+	local target = math.clamp(math.floor(v + 0.5), 0, 100)
+	if target == volume then return end
+	volume = target
 	control.setVolume(volume)
 	render()
 end
@@ -454,18 +458,33 @@ render = function()
 			ui.glyph({ name = "volume", size = 20, color = "on_surface_variant" }),
 		}),
 	}
-	table.insert(volRow, ui.slider({
-		key = "volume",
-		min = 0,
-		max = 100,
-		step = 1,
-		value = volume or 0,
-		controlSize = "sm",
-		enabled = has and volume ~= nil,
-		flexGrow = 1,
-		onChange = onVolumeChange,
-		onDragEnd = onVolumeEnd,
-	}))
+	-- Until the volume is read, a disabled placeholder with its own key stands
+	-- in: the real slider must never be given a made-up 0. Reopening the panel
+	-- quickly took it 50 -> 0 -> 50, and the late echo of that 0 arrived after
+	-- the read and set the player to 0.
+	if has and volume ~= nil then
+		table.insert(volRow, ui.slider({
+			key = "volume",
+			min = 0,
+			max = 100,
+			step = 1,
+			value = volume,
+			controlSize = "sm",
+			flexGrow = 1,
+			onChange = onVolumeChange,
+			onDragEnd = onVolumeEnd,
+		}))
+	else
+		table.insert(volRow, ui.slider({
+			key = "volume-pending",
+			min = 0,
+			max = 100,
+			value = 0,
+			controlSize = "sm",
+			enabled = false,
+			flexGrow = 1,
+		}))
+	end
 	if has and volume ~= nil then
 		table.insert(volRow, ui.label({ key = "vol-pct", text = tostring(volume) .. "%", fontSize = 12, color = "on_surface_variant", width = 40 }))
 	end
