@@ -471,7 +471,9 @@ render = function()
 	end
 	table.insert(children, ui.row({ key = "volume-row", align = "center", gap = 12 }, volRow))
 
-	panel.render(ui.column({ gap = 16, padding = 20, fill = "surface" }, children))
+	-- No fill: the shell's translucent panel background shows through, like the
+	-- built-in and claudecode panels (L28).
+	panel.render(ui.column({ gap = 16, padding = 20 }, children))
 end
 
 function onOpen(context)
