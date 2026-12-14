@@ -30,5 +30,10 @@
   "settings.hide_when_no_media.label": "Hide when no media",
   "settings.hide_when_no_media.description": "Hide the widget when there is no active MPRIS player.",
   "settings.hide_when_idle.label": "Hide when idle",
-  "settings.hide_when_idle.description": "Hide the widget while the active MPRIS player is paused or stopped."
+  "settings.hide_when_idle.description": "Hide the widget while the active MPRIS player is paused or stopped.",
+  "settings.visualizer.label": "Visualizer ring",
+  "settings.visualizer.description": "Ring of bars around the panel cover while playing. Decorative does not react to audio; Audio needs cava (falls back to Decorative without it).",
+  "settings.visualizer.options.off": "Off",
+  "settings.visualizer.options.decorative": "Decorative",
+  "settings.visualizer.options.audio": "Audio"
 }

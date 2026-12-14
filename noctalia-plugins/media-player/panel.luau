@@ -6,7 +6,8 @@ local format = require("./lib/format.luau")
 local control = require("./lib/control.luau")
 local art = require("./lib/art.luau")
 
-local ART_SIZE = 140
+local ART_SIZE = 132
+local INFO_WIDTH = 388 -- 580 panel - 2*20 padding - 132 art - 20 gap (S27)
 local POLL_MS = 1000
 local SEEK_STEP_MS = 1000
 
@@ -31,6 +32,29 @@ local MODE_POLL_TICKS = 2
 local modeGen = 0
 local modeHold = 0
 local modePoll = 0
+
+-- Visualizer ring (S28): 56 thin bars around the cover. There is no overlay
+-- container, so the bars sit in a row above the cover and translateX/Y (paint
+-- only, no relayout) move each one onto the circle.
+local RING_BARS = 56
+local RING_SIZE = 176
+local RING_RADIUS = 80
+local BAR_W = 3
+local BAR_H = 14
+local RING_SPIN_DEG_S = 12
+local visMode = "off" -- "off" | "decorative" | "audio"
+local visTime = 0 -- seconds of animation while playing
+local visLevels = {} -- smoothed bar heights, 0-1
+local audioLevels = {} -- latest cava frame, 0-1
+local frameTicking = false
+local RING_FRAME_MS = 33 -- redraw the ring at ~30 fps: each redraw rebuilds the panel tree
+local sinceRedraw = 0
+local cavaConf = "" -- set while a cava stream runs (audio mode)
+local cavaGen = 0
+for k = 1, RING_BARS do
+	visLevels[k] = 0
+	audioLevels[k] = 0
+end
 
 local render
 
@@ -119,7 +143,8 @@ local function iconButton(props)
 	return ui.button(props)
 end
 
-local function artNode(path: string?)
+-- offsetY is a paint-only shift, used to center the cover inside the ring.
+local function artNode(path: string?, bordered: boolean, offsetY: number)
 	if path ~= nil then
 		return ui.image({
 			key = "art",
@@ -128,8 +153,9 @@ local function artNode(path: string?)
 			height = ART_SIZE,
 			radius = ART_SIZE / 2,
 			fit = "cover",
-			border = "primary",
-			borderWidth = 2,
+			border = bordered and "primary" or nil,
+			borderWidth = bordered and 2 or 0,
+			translateY = offsetY,
 		})
 	end
 	return ui.box({
@@ -138,7 +164,100 @@ local function artNode(path: string?)
 		height = ART_SIZE,
 		radius = ART_SIZE / 2,
 		fill = "surface_container",
+		translateY = offsetY,
 	})
+end
+
+-- Target height (0-1) of bar k: a function of time in decorative mode, the
+-- cava band in audio mode (audio falls back to decorative without cava).
+local function barTarget(k: number): number
+	if visMode == "audio" and cavaConf ~= "" then
+		return audioLevels[k]
+	end
+	local t = visTime
+	return 0.35 + 0.65 * math.abs(math.sin(t * 2.1 + k * 0.45) * math.cos(t * 1.3 + k * 0.17)) * (0.6 + 0.4 * math.sin(t * 0.7 + k))
+end
+
+local function ringNode(artPath: string?)
+	-- Layout: the bar row (BAR_H tall) on top of the cover, both centered in a
+	-- RING_SIZE square. Ring center in that square is RING_SIZE / 2.
+	local center = RING_SIZE / 2
+	local top = (RING_SIZE - BAR_H - ART_SIZE) / 2
+	local rowLeft = (RING_SIZE - RING_BARS * BAR_W) / 2
+	local barCy = top + BAR_H / 2
+	local spin = visTime * RING_SPIN_DEG_S
+	local bars = {}
+	for k = 1, RING_BARS do
+		local deg = (k - 1) * 360 / RING_BARS + spin
+		local rad = math.rad(deg)
+		local slotCx = rowLeft + (k - 1) * BAR_W + BAR_W / 2
+		bars[k] = ui.box({
+			key = "bar" .. k,
+			width = BAR_W,
+			height = BAR_H,
+			radius = 1.5,
+			fill = (k % 3 == 0) and "secondary" or "primary",
+			rotation = deg,
+			translateX = center + RING_RADIUS * math.sin(rad) - slotCx,
+			translateY = center - RING_RADIUS * math.cos(rad) - barCy,
+			scaleY = 0.4 + visLevels[k] * 1.6,
+		})
+	end
+	local coverTop = top + BAR_H
+	return ui.column({ key = "ring", width = RING_SIZE, height = RING_SIZE, align = "center", justify = "center", gap = 0 }, {
+		ui.row({ key = "bars", gap = 0 }, bars),
+		artNode(artPath, false, center - ART_SIZE / 2 - coverTop),
+	})
+end
+
+-- runStream gives no handle to stop it, so cava is killed by its unique config
+-- path. cavaGen drops the lines and the late start of a stream that belongs to
+-- an earlier open of the panel.
+local function stopCava()
+	cavaGen += 1
+	if cavaConf ~= "" then
+		noctalia.runAsync({ "pkill", "-f", "cava -p " .. cavaConf })
+		cavaConf = ""
+	end
+end
+
+-- cava prints one line per frame: 56 values 0-1000 separated by ';'.
+local function onCavaLine(line: string)
+	local k = 1
+	for v in string.gmatch(line, "%d+") do
+		if k > RING_BARS then break end
+		audioLevels[k] = math.clamp(tonumber(v) / 1000, 0, 1)
+		k += 1
+	end
+end
+
+local function startCava()
+	cavaGen += 1
+	local gen = cavaGen
+	local conf = noctalia.pluginDataDir() .. "/cava.conf"
+	local q = "'" .. conf .. "'"
+	-- Check, cleanup of an earlier cava and config first; '[c]ava' keeps pkill -f
+	-- from matching (and killing) this sh, whose own command line holds the pattern.
+	local prepare = "command -v cava >/dev/null || exit 1; pkill -f '[c]ava -p " .. conf .. "'; "
+		.. "printf '%s\\n' '[general]' 'bars = 56' 'framerate = 60' '[output]' 'method = raw' "
+		.. "'raw_target = /dev/stdout' 'data_format = ascii' 'ascii_max_range = 1000' "
+		.. "'bar_delimiter = 59' 'frame_delimiter = 10' > " .. q
+	noctalia.runAsync({ "sh", "-c", prepare }, function(result)
+		if gen ~= cavaGen or not isOpen or visMode ~= "audio" or result.exitCode ~= 0 then return end
+		cavaConf = conf
+		noctalia.runStream("cava -p " .. conf, function(line)
+			if gen == cavaGen then onCavaLine(line) end
+		end)
+	end)
+end
+
+-- Frame ticks only while the ring is on and the player is playing (S28).
+local function syncFrameTick(playing: boolean)
+	local want = isOpen and visMode ~= "off" and playing
+	if want ~= frameTicking then
+		frameTicking = want
+		panel.setNeedsFrameTick(want)
+	end
 end
 
 local function onPrevious() control.previous() end
@@ -235,30 +354,30 @@ render = function()
 		}))
 	end
 
-	table.insert(children, ui.row({ key = "art-row", justify = "center" }, { artNode(artPath) }))
-
+	-- Main block: art on the left, info and controls left-aligned on the right (S27).
+	local side = {}
 	if has then
-		table.insert(children, ui.column({ key = "info", align = "center", gap = 2 }, {
+		table.insert(side, ui.column({ key = "info", align = "start", gap = 2 }, {
 			ui.label({
 				text = player.title or "",
 				fontSize = 18,
 				fontWeight = "bold",
 				color = "primary",
-				maxWidth = 320,
+				maxWidth = INFO_WIDTH,
 				maxLines = 1,
 			}),
 			ui.label({
 				text = format.joinArtists(player.artists),
 				fontSize = 14,
 				color = "on_surface",
-				maxWidth = 320,
+				maxWidth = INFO_WIDTH,
 				maxLines = 1,
 			}),
 			ui.label({
 				text = player.album or "",
 				fontSize = 12,
 				color = "on_surface_variant",
-				maxWidth = 320,
+				maxWidth = INFO_WIDTH,
 				maxLines = 1,
 			}),
 		}))
@@ -266,7 +385,7 @@ render = function()
 
 	-- Controls: repeat, previous, play/pause, next, shuffle (S5, S12-S14).
 	local loopIcon = loop == "Track" and "repeat-once" or "repeat"
-	table.insert(children, ui.row({ key = "controls", align = "center", justify = "center", gap = 10 }, {
+	table.insert(side, ui.row({ key = "controls", align = "center", justify = "start", gap = 10 }, {
 		iconButton({
 			key = "loop",
 			glyph = loopIcon,
@@ -292,6 +411,14 @@ render = function()
 			selected = shuffle == true,
 			onClick = onShuffle,
 		}),
+	}))
+	syncFrameTick(playing)
+	if not playing then
+		for k = 1, RING_BARS do visLevels[k] = 0 end
+	end
+	table.insert(children, ui.row({ key = "main", align = "center", gap = 20 }, {
+		visMode ~= "off" and ringNode(artPath) or artNode(artPath, true, 0),
+		ui.column({ key = "side", align = "start", gap = 14, flexGrow = 1 }, side),
 	}))
 
 	-- Progress: times only with a player (S2, S3).
@@ -321,11 +448,12 @@ render = function()
 
 	table.insert(children, ui.separator({ key = "sep", color = "surface_container" }))
 
-	-- Volume (S4).
-	local volRow = {}
-	if has then
-		table.insert(volRow, ui.label({ key = "vol-label", text = noctalia.tr("panel.volume"), fontSize = 12, color = "on_surface_variant" }))
-	end
+	-- Volume (S4): speaker icon with the "Volumen" text as its tooltip, no visible label.
+	local volRow = {
+		ui.row({ key = "vol-icon", tooltip = has and noctalia.tr("panel.volume") or nil }, {
+			ui.glyph({ name = "volume", size = 20, color = "on_surface_variant" }),
+		}),
+	}
 	table.insert(volRow, ui.slider({
 		key = "volume",
 		min = 0,
@@ -343,7 +471,9 @@ render = function()
 	end
 	table.insert(children, ui.row({ key = "volume-row", align = "center", gap = 12 }, volRow))
 
-	panel.render(ui.column({ gap = 16, padding = 20, fill = "surface" }, children))
+	-- No fill: the shell's translucent panel background shows through, like the
+	-- built-in and claudecode panels (L28).
+	panel.render(ui.column({ gap = 16, padding = 20 }, children))
 end
 
 function onOpen(context)
@@ -352,6 +482,9 @@ function onOpen(context)
 	seekValue, dragging, seekHoldTicks = nil, false, 0
 	pendingStatus, pendingTicks = nil, 0
 	modeHold, modePoll = 0, 0
+	-- Set in the widget's settings dialog; the widget publishes it (S28).
+	visMode = noctalia.state.get("visualizer") or "off"
+	if visMode == "audio" then startCava() end
 	noctalia.setUpdateInterval(POLL_MS)
 	panel.setWantsSecondTicks(true)
 	sync()
@@ -393,7 +526,21 @@ function update()
 	render()
 end
 
+function onFrameTick(deltaMs)
+	if not frameTicking then return end
+	sinceRedraw += tonumber(deltaMs) or 16
+	if sinceRedraw < RING_FRAME_MS then return end
+	visTime += sinceRedraw / 1000
+	sinceRedraw = 0
+	for k = 1, RING_BARS do
+		visLevels[k] += (barTarget(k) - visLevels[k]) * 0.4
+	end
+	render()
+end
+
 function onClose()
 	isOpen = false
 	panel.setWantsSecondTicks(false)
+	syncFrameTick(false)
+	stopCava()
 end
