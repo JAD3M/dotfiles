@@ -188,6 +188,7 @@ snapper 0.13.2-2.1
 sof-firmware 2026.09.2-1
 steam 1.0.0.87-3
 sudo 1.9.17.p2-7.1
+swash 1.5.1-1
 switcheroo-control 3.0-2.1
 sysfsutils 2.1.1-2.2
 texinfo 7.3-3.1
