@@ -1,0 +1,92 @@
+id = "local/clock-rotated"
+name = "Rotated Clock"
+version = "1.1.0"
+plugin_api = 52  # 52: rotation on containers
+author = "local"
+license = "MIT"
+dependencies = []
+tags = ["clock", "bar"]
+icon = "clock"
+description = "Bar clock with configurable orientation, date position and hour format."
+
+[[widget]]
+id = "widget"
+entry = "widget.luau"
+
+  [widget.actions]
+  left = "panel-toggle control-center calendar"
+
+  [[widget.setting]]
+  key = "orientation"
+  label_key = "settings.orientation.label"
+  description_key = "settings.orientation.description"
+  type = "select"
+  default = "vertical"
+  options = [
+    { value = "horizontal", label_key = "settings.orientation.options.horizontal" },
+    { value = "vertical", label_key = "settings.orientation.options.vertical" },
+  ]
+
+  [[widget.setting]]
+  key = "flip"
+  label_key = "settings.flip.label"
+  description_key = "settings.flip.description"
+  type = "bool"
+  default = false
+  visible_when = { key = "orientation", values = ["vertical"] }
+
+  [[widget.setting]]
+  key = "date_position"
+  label_key = "settings.date_position.label"
+  description_key = "settings.date_position.description"
+  type = "select"
+  default = "below"
+  options = [
+    { value = "below", label_key = "settings.date_position.options.below" },
+    { value = "above", label_key = "settings.date_position.options.above" },
+    { value = "beside", label_key = "settings.date_position.options.beside" },
+    { value = "hidden", label_key = "settings.date_position.options.hidden" },
+  ]
+
+  [[widget.setting]]
+  key = "hour_format"
+  label_key = "settings.hour_format.label"
+  description_key = "settings.hour_format.description"
+  type = "select"
+  default = "12h_ampm"
+  options = [
+    { value = "24h", label_key = "settings.hour_format.options.24h" },
+    { value = "12h", label_key = "settings.hour_format.options.12h" },
+    { value = "12h_ampm", label_key = "settings.hour_format.options.12h_ampm" },
+  ]
+
+  [[widget.setting]]
+  key = "date_format"
+  label_key = "settings.date_format.label"
+  description_key = "settings.date_format.description"
+  type = "string"
+  default = "%a %d/%m/%Y"
+
+  [[widget.setting]]
+  key = "date_format_stacked"
+  label_key = "settings.date_format_stacked.label"
+  description_key = "settings.date_format_stacked.description"
+  type = "string"
+  default = "%a|%d/%m|%Y"
+  visible_when = { key = "orientation", values = ["horizontal"] }
+
+  [[widget.setting]]
+  key = "font_size"
+  label_key = "settings.font_size.label"
+  description_key = "settings.font_size.description"
+  type = "int"
+  default = 14
+  min = 8
+  max = 32
+
+  [[widget.setting]]
+  key = "text_color"
+  label_key = "settings.text_color.label"
+  description_key = "settings.text_color.description"
+  type = "color"
+  default = "secondary"

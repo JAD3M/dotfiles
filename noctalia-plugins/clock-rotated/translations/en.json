@@ -1,0 +1,51 @@
+{
+  "settings": {
+    "orientation": {
+      "label": "Orientation",
+      "description": "Text direction on vertical bars. Horizontal bars always use horizontal text.",
+      "options": {
+        "horizontal": "Horizontal",
+        "vertical": "Vertical"
+      }
+    },
+    "flip": {
+      "label": "Flip rotation",
+      "description": "Read top to bottom instead of bottom to top."
+    },
+    "date_position": {
+      "label": "Date position",
+      "description": "Where the date goes relative to the time.",
+      "options": {
+        "below": "Below the time",
+        "above": "Above the time",
+        "beside": "Beside the time",
+        "hidden": "Hidden"
+      }
+    },
+    "hour_format": {
+      "label": "Hour format",
+      "description": "12-hour or 24-hour time.",
+      "options": {
+        "24h": "24 hours",
+        "12h": "12 hours",
+        "12h_ampm": "12 hours with AM/PM"
+      }
+    },
+    "date_format": {
+      "label": "Date format",
+      "description": "strftime format for the date."
+    },
+    "date_format_stacked": {
+      "label": "Stacked date format",
+      "description": "Date for horizontal text on vertical bars; | separates lines."
+    },
+    "font_size": {
+      "label": "Text size",
+      "description": "Text size in pixels."
+    },
+    "text_color": {
+      "label": "Text color",
+      "description": "Color of the clock text."
+    }
+  }
+}

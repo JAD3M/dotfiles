@@ -1,0 +1,51 @@
+{
+  "settings": {
+    "orientation": {
+      "label": "Orientación",
+      "description": "Dirección del texto en barras verticales. Las barras horizontales siempre usan texto horizontal.",
+      "options": {
+        "horizontal": "Horizontal",
+        "vertical": "Vertical"
+      }
+    },
+    "flip": {
+      "label": "Invertir rotación",
+      "description": "Se lee de arriba hacia abajo en lugar de abajo hacia arriba."
+    },
+    "date_position": {
+      "label": "Posición de la fecha",
+      "description": "Dónde va la fecha respecto a la hora.",
+      "options": {
+        "below": "Debajo de la hora",
+        "above": "Arriba de la hora",
+        "beside": "Al lado de la hora",
+        "hidden": "Oculta"
+      }
+    },
+    "hour_format": {
+      "label": "Formato de hora",
+      "description": "Hora de 12 o de 24 horas.",
+      "options": {
+        "24h": "24 horas",
+        "12h": "12 horas",
+        "12h_ampm": "12 horas con AM/PM"
+      }
+    },
+    "date_format": {
+      "label": "Formato de fecha",
+      "description": "Formato strftime de la fecha."
+    },
+    "date_format_stacked": {
+      "label": "Formato de fecha apilada",
+      "description": "Fecha para texto horizontal en barras verticales; | separa las líneas."
+    },
+    "font_size": {
+      "label": "Tamaño del texto",
+      "description": "Tamaño del texto en píxeles."
+    },
+    "text_color": {
+      "label": "Color del texto",
+      "description": "Color del texto del reloj."
+    }
+  }
+}
